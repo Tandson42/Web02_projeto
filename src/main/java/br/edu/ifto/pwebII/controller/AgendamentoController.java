@@ -4,6 +4,7 @@ import br.edu.ifto.pwebII.model.entity.Agenda;
 import br.edu.ifto.pwebII.model.entity.Agendamento;
 import br.edu.ifto.pwebII.model.entity.Medico;
 import br.edu.ifto.pwebII.model.entity.Paciente;
+import br.edu.ifto.pwebII.model.entity.StatusAgendamento;
 import br.edu.ifto.pwebII.model.jdbc.repository.AgendaRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.AgendamentoRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoRepository;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.Collections;
 
 /**
@@ -55,20 +57,35 @@ public class AgendamentoController {
      * - PACIENTE: apenas os seus próprios agendamentos
      */
     @GetMapping("/list")
-    public ModelAndView list(Authentication authentication, ModelMap model) {
+    public ModelAndView list(@RequestParam(value = "q", required = false) String q,
+                             @RequestParam(value = "medicoId", required = false) Long medicoId,
+                             @RequestParam(value = "status", required = false) StatusAgendamento status,
+                             @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                             @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                             Authentication authentication,
+                             ModelMap model) {
         if (isClinica(authentication)) {
-            model.addAttribute("agendamentos", agendamentoRepository.agendamentos());
+            model.addAttribute("agendamentos",
+                    agendamentoRepository.filtrar(medicoId, null, q, status, dataInicio, dataFim));
+            model.addAttribute("medicos", medicoRepository.medicos());
         } else if (hasRole(authentication, "ROLE_MEDICO")) {
             Medico medico = medicoRepository.porUsuario(authentication.getName());
             model.addAttribute("agendamentos", medico != null
-                    ? agendamentoRepository.agendamentosPorMedico(medico.getId())
+                    ? agendamentoRepository.filtrar(medico.getId(), null, q, status, dataInicio, dataFim)
                     : Collections.emptyList());
         } else {
             Paciente paciente = pacienteRepository.porUsuario(authentication.getName());
             model.addAttribute("agendamentos", paciente != null
-                    ? agendamentoRepository.agendamentosPorPaciente(paciente.getId())
+                    ? agendamentoRepository.filtrar(medicoId, paciente.getId(), q, status, dataInicio, dataFim)
                     : Collections.emptyList());
+            model.addAttribute("medicos", medicoRepository.medicos());
         }
+        model.addAttribute("q", q);
+        model.addAttribute("medicoId", medicoId);
+        model.addAttribute("statusSelecionado", status);
+        model.addAttribute("statusList", StatusAgendamento.values());
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
         return new ModelAndView("agendamento/list", model);
     }
 

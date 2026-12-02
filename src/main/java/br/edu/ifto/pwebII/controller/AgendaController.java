@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -62,15 +64,21 @@ public class AgendaController {
      * - MEDICO: somente os seus próprios horários, agendamentos e consultas
      */
     @GetMapping("/list")
-    public ModelAndView list(Authentication authentication, ModelMap model) {
+    public ModelAndView list(@RequestParam(value = "medicoId", required = false) Long medicoId,
+                             @RequestParam(value = "status", required = false) StatusAgenda status,
+                             @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                             @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                             Authentication authentication,
+                             ModelMap model) {
         if (isAdmin(authentication)) {
-            model.addAttribute("agendas", agendaRepository.agendas());
+            model.addAttribute("agendas", agendaRepository.filtrar(medicoId, status, dataInicio, dataFim));
             model.addAttribute("agendamentosClinica", agendamentoRepository.agendamentos());
             model.addAttribute("historicoConsultas", consultaRepository.consultas());
             model.addAttribute("medicosModal", medicoRepository.medicos());
+            model.addAttribute("medicosFiltro", medicoRepository.medicos());
             model.addAttribute("ehClinica", true);
         } else if (isSecretario(authentication)) {
-            model.addAttribute("agendas", agendaRepository.agendas());
+            model.addAttribute("agendas", agendaRepository.filtrar(medicoId, status, dataInicio, dataFim));
             model.addAttribute("agendamentosClinica", agendamentoRepository.agendamentos());
             model.addAttribute("historicoConsultas", consultaRepository.consultas());
             Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
@@ -86,19 +94,25 @@ public class AgendaController {
             model.addAttribute("idsMedicosComPermissaoAgenda", idsPermitidos);
             model.addAttribute("idsMedicosAssociados", idsAssociados);
             model.addAttribute("medicosModal", medicosPermitidos);
+            model.addAttribute("medicosFiltro", medicoRepository.medicos());
             model.addAttribute("ehClinica", true);
         } else {
             Medico medico = medicoRepository.porUsuario(authentication.getName());
             model.addAttribute("medicoLogado", medico);
             model.addAttribute("ehClinica", false);
             if (medico != null) {
-                model.addAttribute("agendas", agendaRepository.agendasPorMedico(medico.getId()));
+                model.addAttribute("agendas", agendaRepository.filtrar(medico.getId(), status, dataInicio, dataFim));
                 model.addAttribute("historicoConsultas", medicoRepository.consultasDoMedico(medico.getId()));
             } else {
                 model.addAttribute("agendas", Collections.emptyList());
                 model.addAttribute("historicoConsultas", Collections.emptyList());
             }
         }
+        model.addAttribute("medicoId", medicoId);
+        model.addAttribute("statusSelecionado", status);
+        model.addAttribute("statusList", StatusAgenda.values());
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
         return new ModelAndView("agenda/list", model);
     }
 
@@ -260,8 +274,15 @@ public class AgendaController {
      * Exibe apenas os horários com status DISPONIVEL para agendamento.
      */
     @GetMapping("/disponiveis")
-    public ModelAndView disponiveis(ModelMap model) {
-        model.addAttribute("agendas", agendaRepository.disponiveis());
+    public ModelAndView disponiveis(@RequestParam(value = "medicoId", required = false) Long medicoId,
+                                    @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                                    @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                                    ModelMap model) {
+        model.addAttribute("agendas", agendaRepository.filtrar(medicoId, StatusAgenda.DISPONIVEL, dataInicio, dataFim));
+        model.addAttribute("medicos", medicoRepository.medicos());
+        model.addAttribute("medicoId", medicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
         return new ModelAndView("agenda/disponiveis", model);
     }
 

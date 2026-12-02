@@ -165,13 +165,18 @@
 
                 <ul class="nav nav-pills nav-sm gap-1" id="agendaViewTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active py-1 px-3 small fw-semibold" id="tab-calendario"
+                    <li class="nav-item" role="presentation"
+                        th:with="temFiltro=${medicoId != null or statusSelecionado != null or dataInicio != null or dataFim != null}">
+                        <button class="nav-link py-1 px-3 small fw-semibold" id="tab-calendario"
+                                th:classappend="${!temFiltro} ? 'active' : ''"
                                 data-bs-toggle="pill" data-bs-target="#pane-calendario" type="button" role="tab">
                             <i class="bi bi-calendar3 me-1"></i> Calendário
                         </button>
                     </li>
-                    <li class="nav-item" role="presentation">
+                    <li class="nav-item" role="presentation"
+                        th:with="temFiltro=${medicoId != null or statusSelecionado != null or dataInicio != null or dataFim != null}">
                         <button class="nav-link py-1 px-3 small fw-semibold" id="tab-tabela"
+                                th:classappend="${temFiltro} ? 'active' : ''"
                                 data-bs-toggle="pill" data-bs-target="#pane-tabela" type="button" role="tab">
                             <i class="bi bi-list-ul me-1"></i> Horários
                         </button>
@@ -195,16 +200,59 @@
                 </ul>
             </div>
 
-            <div class="tab-content">
+            <div class="tab-content"
+                 th:with="temFiltro=${medicoId != null or statusSelecionado != null or dataInicio != null or dataFim != null}">
                 <!-- Aba 1: Calendário Estilo Google Agenda -->
-                <div class="tab-pane fade show active" id="pane-calendario" role="tabpanel">
+                <div class="tab-pane fade" id="pane-calendario" role="tabpanel"
+                     th:classappend="${!temFiltro} ? 'show active' : ''">
                     <div class="calendar-shell">
                         <div id="calendar"></div>
                     </div>
                 </div>
 
                 <!-- Aba 2: Lista de Horários da Agenda -->
-                <div class="tab-pane fade" id="pane-tabela" role="tabpanel">
+                <div class="tab-pane fade" id="pane-tabela" role="tabpanel"
+                     th:classappend="${temFiltro} ? 'show active' : ''">
+                    <div class="card shadow-sm border-0 mb-3">
+                        <div class="card-body py-3">
+                            <form th:action="@{/agenda/list}" method="get" class="row g-2 align-items-end">
+                                <div class="col-md-3" th:if="${medicosFiltro != null}">
+                                    <label class="form-label small fw-semibold mb-1" for="medicoId">Médico</label>
+                                    <select class="form-select" id="medicoId" name="medicoId">
+                                        <option value="">Todos os médicos</option>
+                                        <option th:each="m : ${medicosFiltro}" th:value="${m.id}" th:text="${m.nome}"
+                                                th:selected="${medicoId != null and medicoId == m.id}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1" for="status">Situação</label>
+                                    <select class="form-select" id="status" name="status">
+                                        <option value="">Todas</option>
+                                        <option th:each="s : ${statusList}" th:value="${s}" th:text="${s}"
+                                                th:selected="${statusSelecionado != null and statusSelecionado == s}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1" for="dataInicio">Data (De)</label>
+                                    <input type="date" class="form-control" id="dataInicio" name="dataInicio"
+                                           th:value="${dataInicio != null ? #temporals.format(dataInicio, 'yyyy-MM-dd') : ''}"/>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1" for="dataFim">Data (Até)</label>
+                                    <input type="date" class="form-control" id="dataFim" name="dataFim"
+                                           th:value="${dataFim != null ? #temporals.format(dataFim, 'yyyy-MM-dd') : ''}"/>
+                                </div>
+                                <div class="col-md-2 d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-funnel"></i> Filtrar
+                                    </button>
+                                    <a th:href="@{/agenda/list}" class="btn btn-outline-secondary" title="Limpar">
+                                        <i class="bi bi-x-lg"></i>
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle">
                             <thead>

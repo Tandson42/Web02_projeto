@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
+
 /**
  * Controller MVC para a entidade Consulta.
  * Inclui área de observações clínicas: apenas o médico da consulta pode editar;
@@ -65,10 +67,19 @@ public class ConsultaController {
         return new ModelAndView("consulta/form", model);
     }
 
-    //listagem das consultas
+    //listagem das consultas (com filtros por texto, médico e período)
     @GetMapping("/list")
-    public ModelAndView list(ModelMap model) {
-        model.addAttribute("consultas", repository.consultas());
+    public ModelAndView list(@RequestParam(value = "q", required = false) String q,
+                             @RequestParam(value = "medicoId", required = false) Long medicoId,
+                             @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                             @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                             ModelMap model) {
+        model.addAttribute("consultas", repository.filtrar(medicoId, q, dataInicio, dataFim));
+        model.addAttribute("medicos", medicoRepository.medicos());
+        model.addAttribute("q", q);
+        model.addAttribute("medicoId", medicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
         return new ModelAndView("/consulta/list", model);
     }
 

@@ -65,10 +65,13 @@ public class MedicoController {
         return new ModelAndView("medico/form");
     }
 
-    //listagem dos médicos
+    //listagem dos médicos (com pesquisa por nome, CRM ou e-mail)
     @GetMapping("/list")
-    public ModelAndView list(Authentication authentication, ModelMap model) {
-        model.addAttribute("medicos", repository.medicos());
+    public ModelAndView list(@RequestParam(value = "q", required = false) String q,
+                             Authentication authentication,
+                             ModelMap model) {
+        model.addAttribute("medicos", repository.buscar(q));
+        model.addAttribute("q", q);
         if (authentication != null && !hasRole(authentication, "ROLE_ADMIN") && hasRole(authentication, "ROLE_SECRETARIO")) {
             Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
             Set<Long> idsComPermissaoPreco = usuarioLogado != null

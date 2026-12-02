@@ -4,9 +4,13 @@ import br.edu.ifto.pwebII.model.entity.Agendamento;
 import br.edu.ifto.pwebII.model.entity.StatusAgendamento;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Responsável pelo acesso aos dados da entidade Agendamento.
@@ -78,6 +82,46 @@ public class AgendamentoRepository {
                         Agendamento.class)
                 .setParameter("idMedico", idMedico)
                 .getResultList();
+    }
+
+    public List<Agendamento> filtrar(Long idMedico, Long idPaciente, String termo,
+                                     StatusAgendamento status, LocalDate dataInicio, LocalDate dataFim) {
+        StringBuilder jpql = new StringBuilder(
+                "select ag from Agendamento ag " +
+                        "join fetch ag.agenda a " +
+                        "join fetch a.medico m " +
+                        "join fetch ag.paciente p " +
+                        "left join fetch ag.consulta " +
+                        "where 1=1");
+        Map<String, Object> params = new HashMap<>();
+        if (idMedico != null) {
+            jpql.append(" and m.id = :idMedico");
+            params.put("idMedico", idMedico);
+        }
+        if (idPaciente != null) {
+            jpql.append(" and p.id = :idPaciente");
+            params.put("idPaciente", idPaciente);
+        }
+        if (termo != null && !termo.isBlank()) {
+            jpql.append(" and (lower(p.nome) like :q or lower(m.nome) like :q)");
+            params.put("q", "%" + termo.trim().toLowerCase() + "%");
+        }
+        if (status != null) {
+            jpql.append(" and ag.status = :status");
+            params.put("status", status);
+        }
+        if (dataInicio != null) {
+            jpql.append(" and a.data >= :dataInicio");
+            params.put("dataInicio", dataInicio);
+        }
+        if (dataFim != null) {
+            jpql.append(" and a.data <= :dataFim");
+            params.put("dataFim", dataFim);
+        }
+        jpql.append(" order by a.data desc, a.horario desc, ag.id desc");
+        TypedQuery<Agendamento> query = em.createQuery(jpql.toString(), Agendamento.class);
+        params.forEach(query::setParameter);
+        return query.getResultList();
     }
 
     public boolean existeAgendamentoAtivoParaAgenda(Long idAgenda) {

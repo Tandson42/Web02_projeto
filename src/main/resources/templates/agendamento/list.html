@@ -38,6 +38,52 @@
                 </div>
             </div>
 
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body py-3">
+                    <form th:action="@{/agendamento/list}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1" for="q">Paciente / Médico</label>
+                            <input type="text" class="form-control" id="q" name="q" th:value="${q}"
+                                   placeholder="Nome do paciente ou médico..."/>
+                        </div>
+                        <div class="col-md-2" th:if="${medicos != null}">
+                            <label class="form-label small fw-semibold mb-1" for="medicoId">Médico</label>
+                            <select class="form-select" id="medicoId" name="medicoId">
+                                <option value="">Todos</option>
+                                <option th:each="m : ${medicos}" th:value="${m.id}" th:text="${m.nome}"
+                                        th:selected="${medicoId != null and medicoId == m.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1" for="status">Situação</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="">Todas</option>
+                                <option th:each="s : ${statusList}" th:value="${s}" th:text="${s}"
+                                        th:selected="${statusSelecionado != null and statusSelecionado == s}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1" for="dataInicio">Data (De)</label>
+                            <input type="date" class="form-control" id="dataInicio" name="dataInicio"
+                                   th:value="${dataInicio != null ? #temporals.format(dataInicio, 'yyyy-MM-dd') : ''}"/>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1" for="dataFim">Data (Até)</label>
+                            <input type="date" class="form-control" id="dataFim" name="dataFim"
+                                   th:value="${dataFim != null ? #temporals.format(dataFim, 'yyyy-MM-dd') : ''}"/>
+                        </div>
+                        <div class="col-md-1 d-flex gap-1">
+                            <button type="submit" class="btn btn-primary w-100" title="Filtrar">
+                                <i class="bi bi-funnel"></i>
+                            </button>
+                            <a th:href="@{/agendamento/list}" class="btn btn-outline-secondary" title="Limpar">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table class="table align-middle">
                     <thead>

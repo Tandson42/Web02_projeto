@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -37,10 +38,11 @@ public class PacienteController {
         return new ModelAndView("paciente/form");
     }
 
-    //listagem dos pacientes
+    //listagem dos pacientes (com pesquisa por nome, CPF ou e-mail)
     @GetMapping("/list")
-    public ModelAndView list(ModelMap model) {
-        model.addAttribute("pacientes", repository.pacientes());
+    public ModelAndView list(@RequestParam(value = "q", required = false) String q, ModelMap model) {
+        model.addAttribute("pacientes", repository.buscar(q));
+        model.addAttribute("q", q);
         return new ModelAndView("/paciente/list", model);
     }
 
