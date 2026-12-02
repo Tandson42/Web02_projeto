@@ -36,7 +36,7 @@ public class SecurityConfiguration {
                 // gestão de usuários e cadastro/edição/exclusão de médicos: somente ADMIN
                 .requestMatchers("/usuario/**").hasRole("ADMIN")
                 .requestMatchers("/medico/secretarios/**").hasRole("MEDICO")
-                .requestMatchers("/medico/preco/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+                .requestMatchers("/medico/preco/**", "/medico/precos/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
                 .requestMatchers("/medico/list", "/medico/consultas/**").hasAnyRole("SECRETARIO", "ADMIN")
                 .requestMatchers("/medico/**").hasRole("ADMIN")
                 // observações clínicas da consulta: médico da consulta edita; secretário associado e admin apenas visualizam

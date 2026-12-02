@@ -6,7 +6,9 @@ import br.edu.ifto.pwebII.model.entity.Usuario;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoSecretarioRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.UsuarioRepository;
+import br.edu.ifto.pwebII.model.jdbc.repository.ValorConsultaRepository;
 import br.edu.ifto.pwebII.service.UsuarioService;
+import br.edu.ifto.pwebII.service.ValorConsultaService;
 import br.edu.ifto.pwebII.validation.Cadastro;
 import br.edu.ifto.pwebII.validation.Edicao;
 import jakarta.transaction.Transactional;
@@ -25,8 +27,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -38,15 +42,21 @@ public class MedicoController {
     private final UsuarioService usuarioService;
     private final MedicoSecretarioRepository medicoSecretarioRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ValorConsultaService valorConsultaService;
+    private final ValorConsultaRepository valorConsultaRepository;
 
     public MedicoController(MedicoRepository repository,
                             UsuarioService usuarioService,
                             MedicoSecretarioRepository medicoSecretarioRepository,
-                            UsuarioRepository usuarioRepository) {
+                            UsuarioRepository usuarioRepository,
+                            ValorConsultaService valorConsultaService,
+                            ValorConsultaRepository valorConsultaRepository) {
         this.repository = repository;
         this.usuarioService = usuarioService;
         this.medicoSecretarioRepository = medicoSecretarioRepository;
         this.usuarioRepository = usuarioRepository;
+        this.valorConsultaService = valorConsultaService;
+        this.valorConsultaRepository = valorConsultaRepository;
     }
 
     //carrega a página form.html do médico (cadastro novo)
@@ -81,6 +91,7 @@ public class MedicoController {
         }
 
         repository.save(medico);
+        valorConsultaService.registrarValorInicial(medico);
         attributes.addFlashAttribute("mensagem", "Médico cadastrado com sucesso.");
         return new ModelAndView("redirect:/medico/list");
     }
@@ -113,7 +124,12 @@ public class MedicoController {
             return new ModelAndView("medico/form");
         }
 
+        Double valorAnterior = existente.getValorConsulta();
+        Double novoValor = medico.getValorConsulta();
         repository.update(medico);
+        if (novoValor != null && !Objects.equals(valorAnterior, novoValor)) {
+            valorConsultaService.registrarNovoValor(medico, novoValor, LocalDate.now());
+        }
         attributes.addFlashAttribute("mensagem", "Médico atualizado com sucesso.");
         return new ModelAndView("redirect:/medico/list");
     }
@@ -278,6 +294,8 @@ public class MedicoController {
             return new ModelAndView(hasRole(authentication, "ROLE_SECRETARIO") ? "redirect:/medico/list" : "redirect:/");
         }
         model.addAttribute("medico", medico);
+        model.addAttribute("historico", valorConsultaRepository.historicoPorMedico(id));
+        model.addAttribute("hoje", LocalDate.now());
         return new ModelAndView("medico/preco", model);
     }
 
@@ -285,6 +303,7 @@ public class MedicoController {
     @PostMapping("/preco/{id}")
     public ModelAndView atualizarPreco(@PathVariable("id") Long id,
                                        @RequestParam("valorConsulta") Double valorConsulta,
+                                       @RequestParam(value = "dataInicioVigencia", required = false) LocalDate dataInicioVigencia,
                                        Authentication authentication,
                                        RedirectAttributes attributes) {
         Medico medico = repository.medico(id);
@@ -302,15 +321,55 @@ public class MedicoController {
             return new ModelAndView("redirect:/medico/preco/" + id);
         }
 
-        medico.setValorConsulta(valorConsulta);
-        repository.update(medico);
+        try {
+            valorConsultaService.registrarNovoValor(medico, valorConsulta, dataInicioVigencia);
+        } catch (IllegalArgumentException e) {
+            attributes.addFlashAttribute("erro", e.getMessage());
+            return new ModelAndView("redirect:/medico/preco/" + id);
+        }
 
         attributes.addFlashAttribute("mensagem",
-                "Valor da consulta atualizado com sucesso! A alteração vale apenas para novos agendamentos.");
+                "Valor da consulta atualizado com sucesso! Histórico de vigência registrado.");
         if (hasRole(authentication, "ROLE_MEDICO") && !hasRole(authentication, "ROLE_ADMIN")) {
-            return new ModelAndView("redirect:/agenda/list");
+            return new ModelAndView("redirect:/medico/preco/" + id);
         }
-        return new ModelAndView("redirect:/medico/list");
+        return new ModelAndView("redirect:/medico/preco/" + id);
+    }
+
+    @GetMapping("/precos/historico")
+    public ModelAndView historicoPrecos(@RequestParam(value = "medicoId", required = false) Long medicoId,
+                                        @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                                        @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                                        Authentication authentication,
+                                        ModelMap model) {
+        Long filtroMedicoId = medicoId;
+        boolean apenasProprioMedico = authentication != null
+                && hasRole(authentication, "ROLE_MEDICO")
+                && !hasRole(authentication, "ROLE_ADMIN")
+                && !hasRole(authentication, "ROLE_SECRETARIO");
+
+        if (apenasProprioMedico) {
+            Medico medicoLogado = repository.porUsuario(authentication.getName());
+            filtroMedicoId = medicoLogado != null ? medicoLogado.getId() : -1L;
+            model.addAttribute("medicoLogado", medicoLogado);
+        } else {
+            model.addAttribute("medicos", repository.medicos());
+        }
+
+        if (authentication != null && !hasRole(authentication, "ROLE_ADMIN") && hasRole(authentication, "ROLE_SECRETARIO")) {
+            Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
+            Set<Long> idsComPermissaoPreco = usuarioLogado != null
+                    ? medicoSecretarioRepository.idsMedicosComPermissaoPreco(usuarioLogado.getId())
+                    : Collections.emptySet();
+            model.addAttribute("idsComPermissaoPreco", idsComPermissaoPreco);
+        }
+
+        model.addAttribute("valores", valorConsultaRepository.filtrar(filtroMedicoId, dataInicio, dataFim));
+        model.addAttribute("medicoId", filtroMedicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
+        model.addAttribute("apenasProprioMedico", apenasProprioMedico);
+        return new ModelAndView("medico/precos-historico", model);
     }
 
     private boolean podeAlterarPrecoDoMedico(Medico medico, Authentication authentication) {

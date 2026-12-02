@@ -20,17 +20,20 @@ public class AgendaService {
     private final ConsultaRepository consultaRepository;
     private final MedicoRepository medicoRepository;
     private final PacienteRepository pacienteRepository;
+    private final ValorConsultaService valorConsultaService;
 
     public AgendaService(AgendaRepository agendaRepository,
                          AgendamentoRepository agendamentoRepository,
                          ConsultaRepository consultaRepository,
                          MedicoRepository medicoRepository,
-                         PacienteRepository pacienteRepository) {
+                         PacienteRepository pacienteRepository,
+                         ValorConsultaService valorConsultaService) {
         this.agendaRepository = agendaRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.consultaRepository = consultaRepository;
         this.medicoRepository = medicoRepository;
         this.pacienteRepository = pacienteRepository;
+        this.valorConsultaService = valorConsultaService;
     }
 
     /**
@@ -117,8 +120,8 @@ public class AgendaService {
         agendamento.setPaciente(paciente);
         agendamento.setStatus(StatusAgendamento.AGENDADO);
         agendamento.setDataAgendamento(LocalDateTime.now());
-        // Congela o valor atual da consulta do médico no momento do agendamento
-        Double valorConsultaMedico = agenda.getMedico().getValorConsulta();
+        // Congela o valor vigente da consulta do médico na data do horário agendado
+        Double valorConsultaMedico = valorConsultaService.obterValorVigente(agenda.getMedico(), agenda.getData());
         agendamento.setValor(valorConsultaMedico != null ? valorConsultaMedico : 0.0);
 
         agenda.setStatus(StatusAgenda.AGENDADO);
