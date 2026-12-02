@@ -8,6 +8,7 @@ import br.edu.ifto.pwebII.model.jdbc.repository.MedicoRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoSecretarioRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.PacienteRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.UsuarioRepository;
+import br.edu.ifto.pwebII.service.ValorConsultaService;
 import br.edu.ifto.pwebII.validation.Edicao;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -40,17 +41,20 @@ public class ConsultaController {
     private final MedicoRepository medicoRepository;
     private final MedicoSecretarioRepository medicoSecretarioRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ValorConsultaService valorConsultaService;
 
     public ConsultaController(ConsultaRepository repository,
                               PacienteRepository pacienteRepository,
                               MedicoRepository medicoRepository,
                               MedicoSecretarioRepository medicoSecretarioRepository,
-                              UsuarioRepository usuarioRepository) {
+                              UsuarioRepository usuarioRepository,
+                              ValorConsultaService valorConsultaService) {
         this.repository = repository;
         this.pacienteRepository = pacienteRepository;
         this.medicoRepository = medicoRepository;
         this.medicoSecretarioRepository = medicoSecretarioRepository;
         this.usuarioRepository = usuarioRepository;
+        this.valorConsultaService = valorConsultaService;
     }
 
     //carrega a página form.html da consulta (cadastro novo)
@@ -80,6 +84,14 @@ public class ConsultaController {
             return new ModelAndView("consulta/form", model);
         }
 
+        Medico medico = consulta.getMedico() != null && consulta.getMedico().getId() != null
+                ? medicoRepository.medico(consulta.getMedico().getId())
+                : null;
+        Double valorVigente = valorConsultaService.obterValorVigente(
+                medico,
+                consulta.getData() != null ? consulta.getData().toLocalDate() : null);
+        consulta.setValor(valorVigente);
+
         repository.save(consulta);
         attributes.addFlashAttribute("mensagem", "Consulta cadastrada com sucesso.");
         return new ModelAndView("redirect:/consulta/list");
@@ -106,10 +118,12 @@ public class ConsultaController {
             return new ModelAndView("consulta/form", model);
         }
 
-        // Secretário não pode alterar as observações clínicas registradas pelo médico
-        if (hasRole(authentication, "ROLE_SECRETARIO") && !hasRole(authentication, "ROLE_ADMIN")) {
-            Consulta existente = repository.consulta(consulta.getId());
-            if (existente != null) {
+        Consulta existente = repository.consulta(consulta.getId());
+        if (existente != null) {
+            // Preserva o valor histórico registrado na consulta original
+            consulta.setValor(existente.getValor());
+            // Secretário não pode alterar as observações clínicas registradas pelo médico
+            if (hasRole(authentication, "ROLE_SECRETARIO") && !hasRole(authentication, "ROLE_ADMIN")) {
                 consulta.setObservacao(existente.getObservacao());
             }
         }

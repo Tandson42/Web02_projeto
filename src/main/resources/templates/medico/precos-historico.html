@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: layout(~{::head}, ~{::main})}">
+
+    <head th:replace="~{fragments/head :: head(~{::title})}">
+        <title>Histórico de Valores das Consultas</title>
+    </head>
+
+    <main th:fragment="main">
+        <div class="container mt-4">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">
+                        <i class="bi bi-cash-stack text-success me-2"></i>
+                        Histórico de Valores das Consultas
+                    </h2>
+                    <p class="text-secondary mb-0">
+                        Consulte os valores vigentes e anteriores por médico e período de vigência.
+                    </p>
+                </div>
+                <a th:if="${apenasProprioMedico and medicoLogado != null}"
+                   th:href="@{/medico/preco/{id}(id=${medicoLogado.id})}"
+                   class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Atualizar Meu Preço
+                </a>
+                <a th:if="${!apenasProprioMedico}" th:href="@{/medico/list}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Lista de Médicos
+                </a>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <form th:action="@{/medico/precos/historico}" method="get" class="row g-3 align-items-end">
+                        <div class="col-md-4" th:if="${!apenasProprioMedico}">
+                            <label class="form-label fw-semibold" for="medicoId">Médico</label>
+                            <select class="form-select" id="medicoId" name="medicoId">
+                                <option value="">Todos os médicos</option>
+                                <option th:each="m : ${medicos}"
+                                        th:value="${m.id}"
+                                        th:text="${m.nome + ' (' + m.crm + ')'}"
+                                        th:selected="${medicoId != null and medicoId == m.id}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="dataInicio">Período (De)</label>
+                            <input type="date" class="form-control" id="dataInicio" name="dataInicio"
+                                   th:value="${dataInicio != null ? #temporals.format(dataInicio, 'yyyy-MM-dd') : ''}"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="dataFim">Período (Até)</label>
+                            <input type="date" class="form-control" id="dataFim" name="dataFim"
+                                   th:value="${dataFim != null ? #temporals.format(dataFim, 'yyyy-MM-dd') : ''}"/>
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-funnel"></i> Filtrar
+                            </button>
+                            <a th:href="@{/medico/precos/historico}" class="btn btn-outline-secondary" title="Limpar filtros">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Médico</th>
+                        <th>CRM</th>
+                        <th>Início da Vigência</th>
+                        <th>Fim da Vigência</th>
+                        <th>Valor</th>
+                        <th>Situação</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(valores)}">
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            Nenhum registro de valor encontrado para os filtros informados.
+                        </td>
+                    </tr>
+                    <tr th:each="v : ${valores}">
+                        <td class="fw-semibold text-dark" th:text="${v.medico.nome}"></td>
+                        <td><span class="badge bg-light text-dark border" th:text="${v.medico.crm}"></span></td>
+                        <td th:text="${#temporals.format(v.dataInicioVigencia, 'dd/MM/yyyy')}"></td>
+                        <td>
+                            <span th:if="${v.dataFimVigencia != null}"
+                                  th:text="${#temporals.format(v.dataFimVigencia, 'dd/MM/yyyy')}"></span>
+                            <span th:if="${v.dataFimVigencia == null}" class="text-muted fst-italic">Em diante</span>
+                        </td>
+                        <td class="fw-bold text-success"
+                            th:text="${'R$ ' + #numbers.formatDecimal(v.valor, 1, 'POINT', 2, 'COMMA')}"></td>
+                        <td>
+                            <span th:if="${v.vigente}" class="badge bg-success bg-opacity-10 text-success">Vigente</span>
+                            <span th:if="${!v.vigente and v.dataFimVigencia != null}" class="badge bg-secondary bg-opacity-10 text-secondary">Encerrado</span>
+                            <span th:if="${!v.vigente and v.dataFimVigencia == null}" class="badge bg-info bg-opacity-10 text-info">Futuro</span>
+                        </td>
+                        <td class="text-end">
+                            <a th:if="${idsComPermissaoPreco == null or #sets.contains(idsComPermissaoPreco, v.medico.id)}"
+                               th:href="@{/medico/preco/{id}(id=${v.medico.id})}"
+                               class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-cash-coin"></i> Gerenciar Preço
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</html>

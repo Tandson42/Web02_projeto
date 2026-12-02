@@ -49,9 +49,11 @@
 
                                     <div class="col-md-6">
                                         <label class="form-label" for="valor">Valor (R$)</label>
-                                        <input type="number" class="form-control" id="valor" step="0.01"
-                                               placeholder="0.00"
-                                               th:field="*{valor}" th:errorclass="is-invalid"/>
+                                        <input th:if="${consulta.id != null}" type="number" class="form-control bg-light"
+                                               id="valor" step="0.01" th:field="*{valor}" readonly/>
+                                        <div th:if="${consulta.id == null}" class="form-control bg-light text-muted">
+                                            Calculado automaticamente conforme a vigência do médico na data da consulta.
+                                        </div>
                                         <div class="invalid-feedback" th:if="${#fields.hasErrors('valor')}"
                                              th:errors="*{valor}"></div>
                                     </div>

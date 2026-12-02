@@ -25,10 +25,15 @@
                     <h2 class="page-title">Médicos</h2>
                     <p class="text-secondary mb-0">Corpo clínico e profissionais cadastrados.</p>
                 </div>
-                <!-- Link para abrir o formulário de cadastro de um novo médico (somente ADMIN) -->
-                <a sec:authorize="hasRole('ADMIN')" th:href="@{/medico/form}" class="btn btn-info text-white">
-                    <i class="bi bi-person-plus-fill"></i> Novo Médico
-                </a>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/medico/precos/historico}" class="btn btn-outline-success">
+                        <i class="bi bi-clock-history"></i> Histórico de Valores
+                    </a>
+                    <!-- Link para abrir o formulário de cadastro de um novo médico (somente ADMIN) -->
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/medico/form}" class="btn btn-info text-white">
+                        <i class="bi bi-person-plus-fill"></i> Novo Médico
+                    </a>
+                </div>
             </div>
 
             <div class="table-responsive">

@@ -100,3 +100,7 @@ INSERT INTO agendamento (agenda_id, paciente_id, status, valor, data_agendamento
 INSERT INTO medico_secretario (medico_id, secretario_id, pode_alterar_agenda, pode_alterar_preco) VALUES (3, 7, TRUE, FALSE);
 INSERT INTO medico_secretario (medico_id, secretario_id, pode_alterar_agenda, pode_alterar_preco) VALUES (3, 6, FALSE, FALSE);
 INSERT INTO medico_secretario (medico_id, secretario_id, pode_alterar_agenda, pode_alterar_preco) VALUES (4, 7, FALSE, TRUE);
+
+-- Histórico inicial de valores das consultas por médico (Dr. Carlos=3, Dra. Ana=4)
+INSERT INTO valor_consulta (medico_id, valor, data_inicio_vigencia, data_fim_vigencia, data_cadastro) VALUES (3, 250.00, DATE '2026-01-01', NULL, TIMESTAMP '2026-01-01 08:00:00');
+INSERT INTO valor_consulta (medico_id, valor, data_inicio_vigencia, data_fim_vigencia, data_cadastro) VALUES (4, 350.00, DATE '2026-01-01', NULL, TIMESTAMP '2026-01-01 08:00:00');

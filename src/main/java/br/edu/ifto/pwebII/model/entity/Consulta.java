@@ -33,9 +33,9 @@ public class Consulta implements Serializable {
     @NotNull(message = "Informe a data e hora da consulta.")
     private LocalDateTime data;
 
-    @NotNull(message = "Informe o valor da consulta.")
+    @NotNull(groups = Edicao.class, message = "Informe o valor da consulta.")
     @PositiveOrZero(message = "O valor da consulta deve ser maior ou igual a zero.")
-    private Double valor;
+    private Double valor = 0.0;
 
     @Size(max = 500, message = "A observação deve ter no máximo {max} caracteres.")
     private String observacao;

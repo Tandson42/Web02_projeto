@@ -24,15 +24,21 @@
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
                         <a class="nav-link" th:href="@{/medico/list}">Médicos</a>
                     </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
+                        <a class="nav-link" th:href="@{/medico/precos/historico}">Valores</a>
+                    </li>
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link" th:href="@{/usuario/list}">Usuários</a>
                     </li>
-                    <!-- Médico: apenas 2 visões (Agenda de Consultas e Meus Secretários) -->
+                    <!-- Médico: Agenda de Consultas, Meus Secretários e Histórico de Valores -->
                     <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
                         <a class="nav-link" th:href="@{/agenda/list}">Agenda de Consultas</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
                         <a class="nav-link" th:href="@{/medico/secretarios}">Meus Secretários</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
+                        <a class="nav-link" th:href="@{/medico/precos/historico}">Meus Valores</a>
                     </li>
                     <!-- Paciente: apenas Minha Agenda (suas consultas agendadas + histórico realizadas) -->
                     <li class="nav-item" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
