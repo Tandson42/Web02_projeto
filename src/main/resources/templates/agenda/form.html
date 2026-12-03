@@ -66,6 +66,7 @@
                                     <div class="col-md-6">
                                         <label class="form-label" for="data">Data</label>
                                         <input type="date" class="form-control" id="data" name="data"
+                                               th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
                                                th:value="${agenda?.data != null ? #temporals.format(agenda.data, 'yyyy-MM-dd') : ''}"
                                                th:classappend="${#fields.hasErrors('data')} ? 'is-invalid'"/>
                                         <div class="invalid-feedback" th:if="${#fields.hasErrors('data')}"
@@ -102,5 +103,20 @@
                 </div>
             </div>
         </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const dataInput = document.getElementById('data');
+                if (dataInput) {
+                    dataInput.addEventListener('change', function () {
+                        if (this.value && new Date(this.value + 'T00:00:00').getDay() === 0) {
+                            this.setCustomValidity('Não é possível cadastrar horários disponíveis aos domingos.');
+                            this.reportValidity();
+                        } else {
+                            this.setCustomValidity('');
+                        }
+                    });
+                }
+            });
+        </script>
     </main>
 </html>

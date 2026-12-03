@@ -104,6 +104,28 @@
                 background-color: #f8fafc;
                 cursor: pointer;
             }
+            .fc .fc-day-past,
+            .fc .fc-day-past:hover,
+            .fc .fc-day-sun,
+            .fc .fc-day-sun:hover {
+                background-color: #f1f5f9 !important;
+                cursor: not-allowed !important;
+            }
+            .fc .fc-day-past .fc-daygrid-day-number,
+            .fc .fc-day-sun .fc-daygrid-day-number {
+                color: #94a3b8;
+            }
+            .fc .fc-timegrid-col.fc-day-past,
+            .fc .fc-timegrid-col.fc-day-sun {
+                background-color: #f1f5f9 !important;
+            }
+            .fc .fc-day-selected {
+                background-color: rgba(14, 165, 233, 0.16) !important;
+                box-shadow: inset 0 0 0 2px #0284c7;
+            }
+            .fc .fc-daygrid-day {
+                user-select: none;
+            }
         </style>
 
         <div class="container mt-4 mb-5">
@@ -129,11 +151,14 @@
                         <span class="badge bg-success bg-opacity-10 text-success fw-bold"
                               th:text="${'R$ ' + #numbers.formatDecimal(medicoLogado.valorConsulta, 1, 'POINT', 2, 'COMMA')}"></span>
                     </p>
-                    <p class="text-secondary mb-0" th:if="${medicoLogado == null}">
+                    <p class="text-secondary mb-0" th:if="${medicoLogado == null and ehPaciente != true}">
                         Visualize horários disponíveis, agendamentos e consultas registradas da clínica.
                     </p>
+                    <p class="text-secondary mb-0" th:if="${ehPaciente == true}">
+                        Clique em um horário disponível no calendário para agendar sua consulta.
+                    </p>
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
+                <div id="acoesNormaisAgenda" class="d-flex gap-2 flex-wrap" th:if="${ehPaciente != true}">
                     <a th:if="${medicoLogado != null}"
                        th:href="@{/medico/preco/{id}(id=${medicoLogado.id})}"
                        class="btn btn-outline-success">
@@ -144,27 +169,20 @@
                         <i class="bi bi-plus-circle-fill"></i> Novo Horário
                     </button>
                 </div>
+                <div id="acoesSelecaoAgenda" class="d-flex gap-2 flex-wrap align-items-center d-none">
+                    <span class="badge bg-info bg-opacity-10 text-info px-3 py-2" id="contadorDias">0 dia(s) selecionado(s)</span>
+                    <button type="button" class="btn btn-info text-white" id="btnAbrirLote">
+                        <i class="bi bi-clock-history me-1"></i> Adicionar Horários
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" id="btnCancelarSelecao">
+                        <i class="bi bi-x-circle me-1"></i> Cancelar Ação
+                    </button>
+                </div>
             </div>
 
-            <!-- Legenda + Alternador de Visualização -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <div class="d-flex align-items-center gap-3 flex-wrap small text-secondary">
-                    <span class="d-inline-flex align-items-center gap-1">
-                        <span class="legend-dot" style="background: #10b981;"></span> Disponível
-                    </span>
-                    <span class="d-inline-flex align-items-center gap-1">
-                        <span class="legend-dot" style="background: #f59e0b;"></span> Agendado
-                    </span>
-                    <span class="d-inline-flex align-items-center gap-1">
-                        <span class="legend-dot" style="background: #0284c7;"></span> Consulta Realizada
-                    </span>
-                    <span class="text-muted d-none d-md-inline">
-                        · Clique em qualquer dia/horário para cadastrar disponibilidade
-                    </span>
-                </div>
-
+            <!-- Abas de Visualização -->
+            <div class="mb-3">
                 <ul class="nav nav-pills nav-sm gap-1" id="agendaViewTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
                     <li class="nav-item" role="presentation"
                         th:with="temFiltro=${medicoId != null or statusSelecionado != null or dataInicio != null or dataFim != null}">
                         <button class="nav-link py-1 px-3 small fw-semibold" id="tab-calendario"
@@ -173,7 +191,7 @@
                             <i class="bi bi-calendar3 me-1"></i> Calendário
                         </button>
                     </li>
-                    <li class="nav-item" role="presentation"
+                    <li class="nav-item" role="presentation" th:if="${ehPaciente != true}"
                         th:with="temFiltro=${medicoId != null or statusSelecionado != null or dataInicio != null or dataFim != null}">
                         <button class="nav-link py-1 px-3 small fw-semibold" id="tab-tabela"
                                 th:classappend="${temFiltro} ? 'active' : ''"
@@ -206,12 +224,35 @@
                 <div class="tab-pane fade" id="pane-calendario" role="tabpanel"
                      th:classappend="${!temFiltro} ? 'show active' : ''">
                     <div class="calendar-shell">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom small text-secondary">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="legend-dot" style="background: #10b981;"></span> Disponível
+                                </span>
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="legend-dot" style="background: #f59e0b;"></span> Agendado
+                                </span>
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="legend-dot" style="background: #0284c7;"></span> Realizada
+                                </span>
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="legend-dot" style="background: #94a3b8;"></span> Indisponível
+                                </span>
+                            </div>
+                            <span class="text-muted" th:if="${ehPaciente != true}">
+                                <i class="bi bi-hand-index me-1"></i> Clique nos dias (ou Shift+Clique) para selecionar
+                            </span>
+                            <span class="text-muted" th:if="${ehPaciente == true}">
+                                <i class="bi bi-hand-index me-1"></i> Clique em um horário verde para agendar
+                            </span>
+                        </div>
                         <div id="calendar"></div>
                     </div>
                 </div>
 
                 <!-- Aba 2: Lista de Horários da Agenda -->
                 <div class="tab-pane fade" id="pane-tabela" role="tabpanel"
+                     th:if="${ehPaciente != true}"
                      th:classappend="${temFiltro} ? 'show active' : ''">
                     <div class="card shadow-sm border-0 mb-3">
                         <div class="card-body py-3">
@@ -257,7 +298,6 @@
                         <table class="table align-middle">
                             <thead>
                             <tr>
-                                <th style="width: 70px;">Id</th>
                                 <th th:if="${medicoLogado == null}">Médico</th>
                                 <th>Data</th>
                                 <th>Horário</th>
@@ -267,25 +307,34 @@
                             </thead>
                             <tbody>
                             <tr th:if="${#lists.isEmpty(agendas)}">
-                                <td th:colspan="${medicoLogado == null ? 6 : 5}" class="text-center py-4 text-muted">
+                                <td th:colspan="${medicoLogado == null ? 5 : 4}" class="text-center py-4 text-muted">
                                     Nenhum horário cadastrado na agenda até o momento.
                                 </td>
                             </tr>
-                            <tr th:each="a : ${agendas}">
-                                <td class="text-muted fw-bold" th:text="${a.id}"></td>
-                                <td th:if="${medicoLogado == null}" class="fw-semibold text-dark" th:text="${a.medico?.nome}"></td>
+                            <tr th:each="a : ${agendas}" th:classappend="${a.indisponivelParaAgendamento} ? 'table-secondary text-muted' : ''">
+                                <td th:if="${medicoLogado == null}" class="fw-semibold"
+                                    th:classappend="${a.indisponivelParaAgendamento} ? 'text-muted' : 'text-dark'"
+                                    th:text="${a.medico?.nome}"></td>
                                 <td>
-                                    <i class="bi bi-calendar-event me-1 text-info"></i>
+                                    <i class="bi bi-calendar-event me-1" th:classappend="${a.indisponivelParaAgendamento} ? 'text-secondary' : 'text-info'"></i>
                                     <span th:text="${#temporals.format(a.data, 'dd/MM/yyyy')}"></span>
                                 </td>
                                 <td class="fw-semibold">
-                                    <i class="bi bi-clock me-1 text-info"></i>
+                                    <i class="bi bi-clock me-1" th:classappend="${a.indisponivelParaAgendamento} ? 'text-secondary' : 'text-info'"></i>
                                     <span th:text="${#temporals.format(a.horario, 'HH:mm')}"></span>
                                 </td>
                                 <td>
                                     <span class="badge bg-success bg-opacity-10 text-success px-2 py-1"
-                                          th:if="${a.status.name() == 'DISPONIVEL'}">
+                                          th:if="${a.status.name() == 'DISPONIVEL' and !a.indisponivelParaAgendamento}">
                                         <i class="bi bi-check-circle me-1"></i> Disponível
+                                    </span>
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary px-2 py-1"
+                                          th:if="${a.status.name() == 'DISPONIVEL' and a.passado}">
+                                        <i class="bi bi-clock-history me-1"></i> Expirado
+                                    </span>
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary px-2 py-1"
+                                          th:if="${a.status.name() == 'DISPONIVEL' and !a.passado and a.domingo}">
+                                        <i class="bi bi-slash-circle me-1"></i> Domingo
                                     </span>
                                     <span class="badge bg-warning bg-opacity-25 text-dark px-2 py-1"
                                           th:if="${a.status.name() == 'AGENDADO'}">
@@ -294,13 +343,14 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex gap-1 align-items-center">
-                                        <a th:if="${a.status.name() == 'DISPONIVEL'}"
-                                           sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')"
+                                        <a th:if="${a.status.name() == 'DISPONIVEL' and !a.indisponivelParaAgendamento}"
+                                           sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
                                            th:href="@{/agendamento/novo/{id}(id=${a.id})}"
                                            class="btn btn-outline-info btn-sm">
                                             <i class="bi bi-calendar-plus"></i> Agendar
                                         </a>
-                                        <form th:if="${a.status.name() == 'DISPONIVEL' and (idsMedicosComPermissaoAgenda == null or #sets.contains(idsMedicosComPermissaoAgenda, a.medico.id))}"
+                                        <form sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                                              th:if="${a.status.name() == 'DISPONIVEL' and (idsMedicosComPermissaoAgenda == null or #sets.contains(idsMedicosComPermissaoAgenda, a.medico.id))}"
                                               th:action="@{/agenda/remove/{id}(id=${a.id})}"
                                               method="post"
                                               onsubmit="return window.confirm('Deseja remover este horário da agenda?')">
@@ -329,7 +379,6 @@
                         <table class="table align-middle">
                             <thead>
                             <tr>
-                                <th style="width: 65px;">Id</th>
                                 <th>Data / Horário</th>
                                 <th>Médico</th>
                                 <th>Paciente</th>
@@ -340,12 +389,11 @@
                             </thead>
                             <tbody>
                             <tr th:if="${#lists.isEmpty(agendamentosClinica)}">
-                                <td colspan="7" class="text-center py-4 text-muted">
+                                <td colspan="6" class="text-center py-4 text-muted">
                                     Nenhum agendamento registrado até o momento.
                                 </td>
                             </tr>
                             <tr th:each="ag : ${agendamentosClinica}">
-                                <td class="text-muted fw-bold" th:text="${ag.id}"></td>
                                 <td class="fw-semibold text-dark">
                                     <i class="bi bi-calendar-event me-1 text-info"></i>
                                     <span th:text="${#temporals.format(ag.agenda.data, 'dd/MM/yyyy')}"></span>
@@ -396,7 +444,6 @@
                         <table class="table align-middle">
                             <thead>
                             <tr>
-                                <th style="width: 70px;">Id</th>
                                 <th>Data e Horário</th>
                                 <th>Paciente</th>
                                 <th th:if="${medicoLogado == null}">Médico</th>
@@ -408,12 +455,11 @@
                             </thead>
                             <tbody>
                             <tr th:if="${#lists.isEmpty(historicoConsultas)}">
-                                <td th:colspan="${medicoLogado == null ? 8 : 7}" class="text-center py-4 text-muted">
+                                <td th:colspan="${medicoLogado == null ? 7 : 6}" class="text-center py-4 text-muted">
                                     Nenhuma consulta realizada registrada até o momento.
                                 </td>
                             </tr>
                             <tr th:each="c : ${historicoConsultas}">
-                                <td class="text-muted fw-bold" th:text="${c.id}"></td>
                                 <td class="fw-semibold text-dark">
                                     <i class="bi bi-calendar-check me-1 text-info"></i>
                                     <span th:text="${#temporals.format(c.data, 'dd/MM/yyyy HH:mm')}"></span>
@@ -433,8 +479,7 @@
                                           class="text-muted fst-italic">Restrito</span>
                                 </td>
                                 <td>
-                                    <span th:if="${c.agendamento != null}" class="badge bg-info bg-opacity-10 text-info px-2 py-1"
-                                          th:text="${'Agendamento #' + c.agendamento.id}"></span>
+                                    <span th:if="${c.agendamento != null}" class="badge bg-info bg-opacity-10 text-info px-2 py-1">Agendada</span>
                                     <span th:if="${c.agendamento == null}" class="text-muted small">Avulsa</span>
                                 </td>
                                 <td class="text-end">
@@ -496,7 +541,9 @@
                             <div class="row g-3">
                                 <div class="col-6">
                                     <label class="form-label fw-semibold" for="modalData">Data</label>
-                                    <input type="date" class="form-control" id="modalData" name="data" required/>
+                                    <input type="date" class="form-control" id="modalData" name="data"
+                                           th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                                           required/>
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label fw-semibold" for="modalHorario">Horário</label>
@@ -512,6 +559,145 @@
                             </button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Cadastro em Lote (vários dias e vários horários) -->
+        <div class="modal fade" id="modalHorariosLote" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-calendar2-week text-info me-2"></i>Definir Disponibilidades em Lote
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <form th:action="@{/agenda/save-lote}" method="post" id="formHorariosLote">
+                        <div class="modal-body">
+                            <!-- Médico autenticado -->
+                            <div class="mb-3" th:if="${medicoLogado != null}">
+                                <label class="form-label fw-semibold">Médico</label>
+                                <input type="text" class="form-control bg-light"
+                                       th:value="${medicoLogado.nome + ' (' + medicoLogado.crm + ')'}" readonly/>
+                                <input type="hidden" name="medicoId" th:value="${medicoLogado.id}"/>
+                            </div>
+
+                            <!-- Seleção de médico para ADMIN / SECRETARIO autorizado -->
+                            <div class="mb-3" th:if="${medicoLogado == null}">
+                                <label class="form-label fw-semibold" for="loteMedico">Médico</label>
+                                <select class="form-select" id="loteMedico" name="medicoId" required>
+                                    <option value="">Selecione o médico...</option>
+                                    <option th:each="m : ${medicosModal}"
+                                            th:value="${m.id}"
+                                            th:text="${m.nome + ' (' + m.crm + ')'}"></option>
+                                </select>
+                            </div>
+
+                            <!-- Seção 1: Dias selecionados -->
+                            <div class="border rounded-3 p-3 mb-3 bg-light bg-opacity-50">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                    <label class="form-label fw-semibold mb-0">
+                                        <i class="bi bi-calendar-check text-info me-1"></i> 1. Dias selecionados
+                                    </label>
+                                    <span class="text-muted small">Domingos e datas passadas são ignorados automaticamente</span>
+                                </div>
+
+                                <div class="row g-2 align-items-end mb-2">
+                                    <div class="col-sm-5">
+                                        <label class="form-label small mb-1" for="loteAddData">Adicionar dia específico</label>
+                                        <input type="date" class="form-control form-control-sm" id="loteAddData"
+                                               th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"/>
+                                    </div>
+                                    <div class="col-sm-3">
+                                        <button type="button" class="btn btn-outline-info btn-sm w-100" id="btnLoteAddData">
+                                            <i class="bi bi-plus-lg"></i> Adicionar dia
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-4 text-sm-end">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLoteLimparDatas">
+                                            Limpar dias
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="loteDatasChips" class="d-flex flex-wrap gap-2 mt-2">
+                                    <span class="text-muted small">Nenhum dia selecionado. Clique nos dias do calendário ou adicione acima.</span>
+                                </div>
+                                <div id="loteDatasInputs"></div>
+                            </div>
+
+                            <!-- Seção 2: Horários -->
+                            <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                                <label class="form-label fw-semibold mb-2">
+                                    <i class="bi bi-clock text-info me-1"></i> 2. Horários para os dias selecionados
+                                </label>
+
+                                <div class="row g-2 align-items-end mb-3">
+                                    <div class="col-4 col-sm-3">
+                                        <label class="form-label small mb-1" for="loteHoraInicio">Das</label>
+                                        <input type="time" class="form-control form-control-sm" id="loteHoraInicio" value="08:00"/>
+                                    </div>
+                                    <div class="col-4 col-sm-3">
+                                        <label class="form-label small mb-1" for="loteHoraFim">Até</label>
+                                        <input type="time" class="form-control form-control-sm" id="loteHoraFim" value="12:00"/>
+                                    </div>
+                                    <div class="col-4 col-sm-3">
+                                        <label class="form-label small mb-1" for="loteIntervalo">Intervalo</label>
+                                        <select class="form-select form-select-sm" id="loteIntervalo">
+                                            <option value="15">15 min</option>
+                                            <option value="20">20 min</option>
+                                            <option value="30" selected>30 min</option>
+                                            <option value="45">45 min</option>
+                                            <option value="60">60 min</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-sm-3">
+                                        <label class="form-label small mb-1" for="loteHoraExtra">Horário avulso</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="time" class="form-control" id="loteHoraExtra" value="14:00"/>
+                                            <button type="button" class="btn btn-outline-info" id="btnAddHoraExtra" title="Incluir horário">
+                                                <i class="bi bi-plus-lg"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="small text-muted mb-2">Horários gerados (clique no × para remover algum):</div>
+                                <div id="loteHorariosChips" class="d-flex flex-wrap gap-2"></div>
+                                <div id="loteHorariosInputs"></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-top d-flex justify-content-between">
+                            <span class="small text-muted" id="loteResumo">0 dia(s) × 0 horário(s)</span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-info text-white"
+                                        th:disabled="${medicoLogado == null and #lists.isEmpty(medicosModal)}">
+                                    <i class="bi bi-check2-circle"></i> Cadastrar Horários
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Horários disponíveis do dia clicado (para Paciente) -->
+        <div class="modal fade" id="modalHorariosDiaPaciente" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-calendar-check text-info me-2"></i>
+                            Horários em <span id="pacDiaTitulo"></span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body" id="pacDiaLista"></div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -550,9 +736,139 @@
 
         <script th:inline="javascript">
             document.addEventListener('DOMContentLoaded', function () {
+                const ehPaciente = /*[[${ehPaciente == true}]]*/ false;
                 const calendarEl = document.getElementById('calendar');
                 const modalNovo = new bootstrap.Modal(document.getElementById('modalNovoHorario'));
+                const modalLoteEl = document.getElementById('modalHorariosLote');
+                const modalLote = new bootstrap.Modal(modalLoteEl);
                 const modalDetalhes = new bootstrap.Modal(document.getElementById('modalDetalhesEvento'));
+                const modalPacDia = new bootstrap.Modal(document.getElementById('modalHorariosDiaPaciente'));
+
+                const diasSelecionados = new Set();
+                const horariosSelecionados = new Set();
+                let ultimoDiaSelecionado = null;
+
+                const hojeStrLocal = () => {
+                    const h = new Date();
+                    return h.getFullYear() + '-' +
+                        String(h.getMonth() + 1).padStart(2, '0') + '-' +
+                        String(h.getDate()).padStart(2, '0');
+                };
+
+                const ehDataValida = (dateStr) => {
+                    if (!dateStr || dateStr < hojeStrLocal()) return false;
+                    return new Date(dateStr + 'T00:00:00').getDay() !== 0;
+                };
+
+                const atualizarDestaquesCalendario = () => {
+                    document.querySelectorAll('#calendar .fc-daygrid-day[data-date]').forEach(cell => {
+                        const d = cell.getAttribute('data-date');
+                        cell.classList.toggle('fc-day-selected', diasSelecionados.has(d));
+                    });
+                    const acoesNormais = document.getElementById('acoesNormaisAgenda');
+                    const acoesSelecao = document.getElementById('acoesSelecaoAgenda');
+                    const contador = document.getElementById('contadorDias');
+                    if (diasSelecionados.size > 0) {
+                        acoesNormais?.classList.add('d-none');
+                        acoesSelecao?.classList.remove('d-none');
+                        if (contador) {
+                            contador.textContent = diasSelecionados.size + ' dia(s) selecionado(s)';
+                        }
+                    } else {
+                        acoesNormais?.classList.remove('d-none');
+                        acoesSelecao?.classList.add('d-none');
+                    }
+                    renderLoteDatas();
+                };
+
+                const renderLoteDatas = () => {
+                    const chipsEl = document.getElementById('loteDatasChips');
+                    const inputsEl = document.getElementById('loteDatasInputs');
+                    chipsEl.innerHTML = '';
+                    inputsEl.innerHTML = '';
+                    const ordenadas = Array.from(diasSelecionados).sort();
+                    if (ordenadas.length === 0) {
+                        chipsEl.innerHTML = '<span class="text-muted small">Nenhum dia selecionado. Clique nos dias do calendário ou adicione acima.</span>';
+                    } else {
+                        ordenadas.forEach(d => {
+                            const [y, m, day] = d.split('-');
+                            const chip = document.createElement('span');
+                            chip.className = 'badge bg-info text-white d-inline-flex align-items-center gap-1 px-2 py-2';
+                            chip.innerHTML = `${day}/${m}/${y} <button type="button" class="btn-close btn-close-white ms-1" style="font-size:0.6rem;" aria-label="Remover"></button>`;
+                            chip.querySelector('button').onclick = () => {
+                                diasSelecionados.delete(d);
+                                atualizarDestaquesCalendario();
+                            };
+                            chipsEl.appendChild(chip);
+
+                            const inp = document.createElement('input');
+                            inp.type = 'hidden';
+                            inp.name = 'datas';
+                            inp.value = d;
+                            inputsEl.appendChild(inp);
+                        });
+                    }
+                    atualizarResumoLote();
+                };
+
+                const renderLoteHorarios = () => {
+                    const chipsEl = document.getElementById('loteHorariosChips');
+                    const inputsEl = document.getElementById('loteHorariosInputs');
+                    chipsEl.innerHTML = '';
+                    inputsEl.innerHTML = '';
+                    const ordenados = Array.from(horariosSelecionados).sort();
+                    if (ordenados.length === 0) {
+                        chipsEl.innerHTML = '<span class="text-muted small">Nenhum horário selecionado.</span>';
+                    } else {
+                        ordenados.forEach(h => {
+                            const chip = document.createElement('span');
+                            chip.className = 'badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-inline-flex align-items-center gap-1 px-2 py-2';
+                            chip.innerHTML = `${h} <button type="button" class="btn-close ms-1" style="font-size:0.55rem;" aria-label="Remover"></button>`;
+                            chip.querySelector('button').onclick = () => {
+                                horariosSelecionados.delete(h);
+                                renderLoteHorarios();
+                            };
+                            chipsEl.appendChild(chip);
+
+                            const inp = document.createElement('input');
+                            inp.type = 'hidden';
+                            inp.name = 'horarios';
+                            inp.value = h;
+                            inputsEl.appendChild(inp);
+                        });
+                    }
+                    atualizarResumoLote();
+                };
+
+                const atualizarResumoLote = () => {
+                    const resumo = document.getElementById('loteResumo');
+                    if (resumo) {
+                        const d = diasSelecionados.size;
+                        const h = horariosSelecionados.size;
+                        resumo.textContent = `${d} dia(s) × ${h} horário(s) = ${d * h} vaga(s)`;
+                    }
+                };
+
+                const gerarGradeHorarios = () => {
+                    const ini = document.getElementById('loteHoraInicio').value;
+                    const fim = document.getElementById('loteHoraFim').value;
+                    const step = parseInt(document.getElementById('loteIntervalo').value || '30', 10);
+                    if (!ini || !fim || ini > fim) return;
+
+                    const [h1, m1] = ini.split(':').map(Number);
+                    const [h2, m2] = fim.split(':').map(Number);
+                    let cur = h1 * 60 + m1;
+                    const end = h2 * 60 + m2;
+                    horariosSelecionados.clear();
+                    while (cur <= end) {
+                        const hh = String(Math.floor(cur / 60)).padStart(2, '0');
+                        const mm = String(cur % 60).padStart(2, '0');
+                        horariosSelecionados.add(`${hh}:${mm}`);
+                        cur += step;
+                    }
+                    renderLoteHorarios();
+                };
+                gerarGradeHorarios();
 
                 const fmtMoeda = (v) => {
                     if (v === null || v === undefined) return 'R$ 0,00';
@@ -587,13 +903,104 @@
                         right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
                     },
                     events: /*[[@{/agenda/eventos}]]*/ '/agenda/eventos',
+                    selectable: !ehPaciente,
+                    selectMirror: true,
+                    selectAllow: function (selectInfo) {
+                        return !ehPaciente && selectInfo.startStr.substring(0, 10) >= hojeStrLocal();
+                    },
+                    select: function (info) {
+                        const start = new Date(info.start);
+                        const end = new Date(info.end);
+                        const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
+                        if (diffDays <= 1) {
+                            calendar.unselect();
+                            return;
+                        }
+                        for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
+                            const ds = d.getFullYear() + '-' +
+                                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(d.getDate()).padStart(2, '0');
+                            if (ehDataValida(ds)) {
+                                diasSelecionados.add(ds);
+                            }
+                        }
+                        calendar.unselect();
+                        atualizarDestaquesCalendario();
+                    },
+                    datesSet: function () {
+                        atualizarDestaquesCalendario();
+                    },
                     dateClick: function (info) {
                         const dateStr = info.dateStr.substring(0, 10);
-                        document.getElementById('modalData').value = dateStr;
-                        if (info.dateStr.length > 10) {
-                            document.getElementById('modalHorario').value = info.dateStr.substring(11, 16);
+                        const hoje = new Date();
+                        if (!ehDataValida(dateStr) || (info.dateStr.length > 10 && info.date < hoje)) {
+                            return;
                         }
-                        modalNovo.show();
+                        if (ehPaciente) {
+                            const [y, m, d] = dateStr.split('-');
+                            document.getElementById('pacDiaTitulo').textContent = `${d}/${m}/${y}`;
+                            const listaEl = document.getElementById('pacDiaLista');
+                            listaEl.innerHTML = '';
+
+                            const eventosDia = calendar.getEvents().filter(ev => {
+                                const p = ev.extendedProps || {};
+                                if (p.tipo !== 'DISPONIVEL' || !p.podeAgendar || !ev.start) return false;
+                                const evDateStr = ev.start.getFullYear() + '-' +
+                                    String(ev.start.getMonth() + 1).padStart(2, '0') + '-' +
+                                    String(ev.start.getDate()).padStart(2, '0');
+                                return evDateStr === dateStr;
+                            }).sort((a, b) => a.start - b.start);
+
+                            if (eventosDia.length === 0) {
+                                listaEl.innerHTML = '<p class="text-muted text-center mb-0 py-3">Nenhum horário disponível neste dia.</p>';
+                            } else {
+                                eventosDia.forEach(ev => {
+                                    const p = ev.extendedProps;
+                                    const hora = ev.start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                                    const item = document.createElement('div');
+                                    item.className = 'd-flex justify-content-between align-items-center border rounded-3 p-2 mb-2';
+                                    item.innerHTML = `
+                                        <div>
+                                            <div class="fw-semibold text-dark"><i class="bi bi-clock text-info me-1"></i>${hora} · ${p.medico}</div>
+                                            <div class="small text-muted">${p.crm || ''} · ${fmtMoeda(p.valor)}</div>
+                                        </div>
+                                        <a href="/agendamento/novo/${p.agendaId}" class="btn btn-info text-white btn-sm">
+                                            <i class="bi bi-calendar-plus me-1"></i>Agendar
+                                        </a>`;
+                                    listaEl.appendChild(item);
+                                });
+                            }
+                            modalPacDia.show();
+                            return;
+                        }
+                        if (info.jsEvent && info.jsEvent.shiftKey && ultimoDiaSelecionado) {
+                            const [a, b] = ultimoDiaSelecionado <= dateStr
+                                ? [ultimoDiaSelecionado, dateStr]
+                                : [dateStr, ultimoDiaSelecionado];
+                            const cur = new Date(a + 'T00:00:00');
+                            const end = new Date(b + 'T00:00:00');
+                            while (cur <= end) {
+                                const ds = cur.getFullYear() + '-' +
+                                    String(cur.getMonth() + 1).padStart(2, '0') + '-' +
+                                    String(cur.getDate()).padStart(2, '0');
+                                if (ehDataValida(ds)) {
+                                    diasSelecionados.add(ds);
+                                }
+                                cur.setDate(cur.getDate() + 1);
+                            }
+                            ultimoDiaSelecionado = dateStr;
+                        } else {
+                            if (diasSelecionados.has(dateStr)) {
+                                diasSelecionados.delete(dateStr);
+                                if (ultimoDiaSelecionado === dateStr) {
+                                    ultimoDiaSelecionado = null;
+                                }
+                            } else {
+                                diasSelecionados.add(dateStr);
+                                ultimoDiaSelecionado = dateStr;
+                            }
+                        }
+                        atualizarDestaquesCalendario();
                     },
                     eventClick: function (info) {
                         const p = info.event.extendedProps;
@@ -604,7 +1011,9 @@
 
                         const badge = document.getElementById('detalheBadge');
                         badge.textContent = p.statusLabel;
-                        if (p.tipo === 'DISPONIVEL') {
+                        if (p.tipo === 'DISPONIVEL' && p.passado) {
+                            badge.className = 'badge bg-secondary bg-opacity-25 text-secondary px-3 py-2';
+                        } else if (p.tipo === 'DISPONIVEL') {
                             badge.className = 'badge bg-success bg-opacity-10 text-success px-3 py-2';
                         } else if (p.tipo === 'AGENDADO') {
                             badge.className = 'badge bg-warning bg-opacity-25 text-dark px-3 py-2';
@@ -696,6 +1105,62 @@
                 });
 
                 calendar.render();
+
+                document.getElementById('btnAbrirLote')?.addEventListener('click', () => modalLote.show());
+                document.getElementById('btnCancelarSelecao')?.addEventListener('click', () => {
+                    diasSelecionados.clear();
+                    ultimoDiaSelecionado = null;
+                    atualizarDestaquesCalendario();
+                });
+                document.getElementById('btnLoteLimparDatas')?.addEventListener('click', () => {
+                    diasSelecionados.clear();
+                    ultimoDiaSelecionado = null;
+                    atualizarDestaquesCalendario();
+                });
+
+                document.getElementById('btnLoteAddData')?.addEventListener('click', () => {
+                    const inp = document.getElementById('loteAddData');
+                    if (!inp.value) return;
+                    if (!ehDataValida(inp.value)) {
+                        inp.setCustomValidity('Selecione uma data futura que não seja domingo.');
+                        inp.reportValidity();
+                        return;
+                    }
+                    inp.setCustomValidity('');
+                    diasSelecionados.add(inp.value);
+                    inp.value = '';
+                    atualizarDestaquesCalendario();
+                });
+
+                ['loteHoraInicio', 'loteHoraFim', 'loteIntervalo'].forEach(id => {
+                    document.getElementById(id)?.addEventListener('change', gerarGradeHorarios);
+                });
+                document.getElementById('btnAddHoraExtra')?.addEventListener('click', () => {
+                    const h = document.getElementById('loteHoraExtra').value;
+                    if (h) {
+                        horariosSelecionados.add(h);
+                        renderLoteHorarios();
+                    }
+                });
+
+                document.getElementById('formHorariosLote')?.addEventListener('submit', function (e) {
+                    if (diasSelecionados.size === 0 || horariosSelecionados.size === 0) {
+                        e.preventDefault();
+                        window.alert('Selecione ao menos 1 dia e 1 horário para cadastrar.');
+                    }
+                });
+
+                const modalDataInput = document.getElementById('modalData');
+                if (modalDataInput) {
+                    modalDataInput.addEventListener('change', function () {
+                        if (this.value && new Date(this.value + 'T00:00:00').getDay() === 0) {
+                            this.setCustomValidity('Não é possível cadastrar horários disponíveis aos domingos.');
+                            this.reportValidity();
+                        } else {
+                            this.setCustomValidity('');
+                        }
+                    });
+                }
             });
         </script>
     </main>

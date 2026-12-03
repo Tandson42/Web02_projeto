@@ -92,6 +92,10 @@ INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (4, DATE '
 INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (4, DATE '2026-11-23', TIME '10:30:00', 'DISPONIVEL', 0);
 INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (3, DATE '2026-11-22', TIME '11:00:00', 'AGENDADO', 0);
 INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (3, DATE '2026-11-25', TIME '15:00:00', 'DISPONIVEL', 0);
+INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (3, DATE '2026-12-04', TIME '09:00:00', 'DISPONIVEL', 0);
+INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (3, DATE '2026-12-04', TIME '10:30:00', 'DISPONIVEL', 0);
+INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (4, DATE '2026-12-05', TIME '14:00:00', 'DISPONIVEL', 0);
+INSERT INTO agenda (medico_id, data, horario, status, version) VALUES (4, DATE '2026-12-07', TIME '11:00:00', 'DISPONIVEL', 0);
 
 -- Agendamento de demonstração aguardando confirmação de presença (Maria Silva com Dr. Carlos)
 INSERT INTO agendamento (agenda_id, paciente_id, status, valor, data_agendamento) VALUES (5, 1, 'AGENDADO', 250.00, TIMESTAMP '2026-11-18 10:00:00');

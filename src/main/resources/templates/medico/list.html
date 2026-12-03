@@ -59,7 +59,6 @@
                 <table class="table align-middle">
                     <thead>
                     <tr>
-                        <th style="width: 70px;">Id</th>
                         <th>Nome</th>
                         <th>CPF</th>
                         <th>Email</th>
@@ -71,10 +70,9 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(medicos)}">
-                        <td colspan="8" class="text-center py-4 text-muted">Nenhum médico cadastrado até o momento.</td>
+                        <td colspan="7" class="text-center py-4 text-muted">Nenhum médico cadastrado até o momento.</td>
                     </tr>
                     <tr th:each="m : ${medicos}">
-                        <td class="text-muted fw-bold" th:text="${m.id}"></td>
                         <td class="fw-semibold text-dark" th:text="${m.nome}"></td>
                         <td th:text="${m.cpf}"></td>
                         <td><a class="text-decoration-none text-muted" th:href="|mailto:${m.email}|" th:text="${m.email}"></a></td>

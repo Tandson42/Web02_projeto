@@ -37,6 +37,7 @@ public class AgendaController {
     private final AgendamentoRepository agendamentoRepository;
     private final ConsultaRepository consultaRepository;
     private final MedicoRepository medicoRepository;
+    private final PacienteRepository pacienteRepository;
     private final MedicoSecretarioRepository medicoSecretarioRepository;
     private final UsuarioRepository usuarioRepository;
     private final AgendaService agendaService;
@@ -45,6 +46,7 @@ public class AgendaController {
                             AgendamentoRepository agendamentoRepository,
                             ConsultaRepository consultaRepository,
                             MedicoRepository medicoRepository,
+                            PacienteRepository pacienteRepository,
                             MedicoSecretarioRepository medicoSecretarioRepository,
                             UsuarioRepository usuarioRepository,
                             AgendaService agendaService) {
@@ -52,6 +54,7 @@ public class AgendaController {
         this.agendamentoRepository = agendamentoRepository;
         this.consultaRepository = consultaRepository;
         this.medicoRepository = medicoRepository;
+        this.pacienteRepository = pacienteRepository;
         this.medicoSecretarioRepository = medicoSecretarioRepository;
         this.usuarioRepository = usuarioRepository;
         this.agendaService = agendaService;
@@ -96,10 +99,24 @@ public class AgendaController {
             model.addAttribute("medicosModal", medicosPermitidos);
             model.addAttribute("medicosFiltro", medicoRepository.medicos());
             model.addAttribute("ehClinica", true);
+        } else if (isPaciente(authentication)) {
+            Paciente paciente = pacienteRepository.porUsuario(authentication.getName());
+            model.addAttribute("ehPaciente", true);
+            model.addAttribute("ehClinica", false);
+            model.addAttribute("agendas", agendaRepository.filtrar(medicoId, StatusAgenda.DISPONIVEL, dataInicio, dataFim));
+            model.addAttribute("medicosFiltro", medicoRepository.medicos());
+            if (paciente != null) {
+                model.addAttribute("agendamentosClinica", agendamentoRepository.agendamentosPorPaciente(paciente.getId()));
+                model.addAttribute("historicoConsultas", pacienteRepository.consultasDoPaciente(paciente.getId()));
+            } else {
+                model.addAttribute("agendamentosClinica", Collections.emptyList());
+                model.addAttribute("historicoConsultas", Collections.emptyList());
+            }
         } else {
             Medico medico = medicoRepository.porUsuario(authentication.getName());
             model.addAttribute("medicoLogado", medico);
             model.addAttribute("ehClinica", false);
+            model.addAttribute("ehPaciente", false);
             if (medico != null) {
                 model.addAttribute("agendas", agendaRepository.filtrar(medico.getId(), status, dataInicio, dataFim));
                 model.addAttribute("historicoConsultas", medicoRepository.consultasDoMedico(medico.getId()));
@@ -128,7 +145,8 @@ public class AgendaController {
         List<Map<String, Object>> eventos = new ArrayList<>();
         boolean admin = isAdmin(authentication);
         boolean secretario = isSecretario(authentication);
-        boolean mostrarNomeMedico = admin || secretario;
+        boolean pacienteAuth = isPaciente(authentication);
+        boolean mostrarNomeMedico = admin || secretario || pacienteAuth;
 
         List<Agenda> agendas;
         List<Agendamento> agendamentos;
@@ -151,6 +169,16 @@ public class AgendaController {
             idsAssociados = usuarioLogado != null
                     ? medicoSecretarioRepository.idsMedicosAssociados(usuarioLogado.getId())
                     : Collections.emptySet();
+        } else if (pacienteAuth) {
+            Paciente paciente = pacienteRepository.porUsuario(authentication.getName());
+            agendas = agendaRepository.filtrar(null, StatusAgenda.DISPONIVEL, null, null);
+            if (paciente != null) {
+                agendamentos = agendamentoRepository.agendamentosPorPaciente(paciente.getId());
+                consultas = pacienteRepository.consultasDoPaciente(paciente.getId());
+            } else {
+                agendamentos = Collections.emptyList();
+                consultas = Collections.emptyList();
+            }
         } else {
             Medico medico = medicoRepository.porUsuario(authentication.getName());
             if (medico == null) {
@@ -168,27 +196,32 @@ public class AgendaController {
             }
             LocalDateTime inicio = a.getDataHora();
             LocalDateTime fim = inicio.plusMinutes(30);
+            boolean passado = inicio.isBefore(LocalDateTime.now());
+            boolean domingo = a.isDomingo();
+            boolean indisponivel = passado || domingo;
 
-            boolean podeRemover = admin || !secretario
-                    || (idsPermitidosAgenda != null && idsPermitidosAgenda.contains(a.getMedico().getId()));
+            boolean podeRemover = !pacienteAuth && (admin || !secretario
+                    || (idsPermitidosAgenda != null && idsPermitidosAgenda.contains(a.getMedico().getId())));
 
             Map<String, Object> props = new LinkedHashMap<>();
             props.put("tipo", "DISPONIVEL");
-            props.put("statusLabel", "Disponível");
+            props.put("statusLabel", passado ? "Horário Expirado" : (domingo ? "Domingo (Indisponível)" : "Disponível"));
+            props.put("passado", indisponivel);
             props.put("agendaId", a.getId());
             props.put("medico", a.getMedico().getNome());
             props.put("crm", a.getMedico().getCrm());
             props.put("valor", a.getMedico().getValorConsulta());
             props.put("podeRemover", podeRemover);
-            props.put("podeAgendar", admin || secretario);
+            props.put("podeAgendar", !indisponivel && (admin || secretario || pacienteAuth));
 
             Map<String, Object> ev = new LinkedHashMap<>();
             ev.put("id", "agenda-" + a.getId());
-            ev.put("title", mostrarNomeMedico ? "Livre · " + a.getMedico().getNome() : "Horário Disponível");
+            ev.put("title", (passado ? "Expirado · " : (domingo ? "Domingo · " : "Livre · "))
+                    + (mostrarNomeMedico ? a.getMedico().getNome() : "Horário"));
             ev.put("start", inicio.format(ISO_LOCAL));
             ev.put("end", fim.format(ISO_LOCAL));
-            ev.put("backgroundColor", "#10b981");
-            ev.put("borderColor", "#059669");
+            ev.put("backgroundColor", indisponivel ? "#94a3b8" : "#10b981");
+            ev.put("borderColor", indisponivel ? "#64748b" : "#059669");
             ev.put("textColor", "#ffffff");
             ev.put("extendedProps", props);
             eventos.add(ev);
@@ -211,7 +244,7 @@ public class AgendaController {
             props.put("paciente", ag.getPaciente().getNome());
             props.put("valor", ag.getValor());
             props.put("podeConfirmar", admin || secretario);
-            props.put("podeCancelar", admin || secretario);
+            props.put("podeCancelar", admin || secretario || pacienteAuth);
 
             Map<String, Object> ev = new LinkedHashMap<>();
             ev.put("id", "agendamento-" + ag.getId());
@@ -234,8 +267,8 @@ public class AgendaController {
             LocalDateTime inicio = c.getData();
             LocalDateTime fim = inicio.plusMinutes(30);
 
-            boolean podeEditarObs = !admin && !secretario;
-            boolean podeVerObs = admin || podeEditarObs
+            boolean podeEditarObs = !admin && !secretario && !pacienteAuth;
+            boolean podeVerObs = admin || podeEditarObs || pacienteAuth
                     || (c.getMedico() != null && idsAssociados != null && idsAssociados.contains(c.getMedico().getId()));
 
             Map<String, Object> props = new LinkedHashMap<>();
@@ -271,19 +304,11 @@ public class AgendaController {
     }
 
     /**
-     * Exibe apenas os horários com status DISPONIVEL para agendamento.
+     * Redireciona a rota legada de horários disponíveis para a Agenda unificada.
      */
     @GetMapping("/disponiveis")
-    public ModelAndView disponiveis(@RequestParam(value = "medicoId", required = false) Long medicoId,
-                                    @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
-                                    @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
-                                    ModelMap model) {
-        model.addAttribute("agendas", agendaRepository.filtrar(medicoId, StatusAgenda.DISPONIVEL, dataInicio, dataFim));
-        model.addAttribute("medicos", medicoRepository.medicos());
-        model.addAttribute("medicoId", medicoId);
-        model.addAttribute("dataInicio", dataInicio);
-        model.addAttribute("dataFim", dataFim);
-        return new ModelAndView("agenda/disponiveis", model);
+    public ModelAndView disponiveis() {
+        return new ModelAndView("redirect:/agenda/list");
     }
 
     /**
@@ -329,6 +354,60 @@ public class AgendaController {
         }
 
         attributes.addFlashAttribute("mensagem", "Horário disponível cadastrado com sucesso na agenda!");
+        return new ModelAndView("redirect:/agenda/list");
+    }
+
+    /**
+     * Cadastra múltiplos horários disponíveis em lote a partir de várias datas e horários selecionados.
+     */
+    @PostMapping("/save-lote")
+    public ModelAndView saveLote(@RequestParam(value = "medicoId", required = false) Long medicoId,
+                                 @RequestParam(value = "datas", required = false) List<LocalDate> datas,
+                                 @RequestParam(value = "horarios", required = false) List<java.time.LocalTime> horarios,
+                                 Authentication authentication,
+                                 RedirectAttributes attributes) {
+        try {
+            Long idMedicoAlvo = medicoId;
+            if (!isAdmin(authentication) && !isSecretario(authentication)) {
+                Medico medicoLogado = medicoRepository.porUsuario(authentication.getName());
+                if (medicoLogado == null) {
+                    throw new IllegalStateException("Perfil médico não encontrado.");
+                }
+                idMedicoAlvo = medicoLogado.getId();
+            } else if (isSecretario(authentication) && !isAdmin(authentication)) {
+                Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
+                if (idMedicoAlvo == null || usuarioLogado == null
+                        || !medicoSecretarioRepository.podeAlterarAgenda(idMedicoAlvo, usuarioLogado.getId())) {
+                    throw new IllegalStateException(
+                            "Você não tem permissão deste médico para alterar a agenda dele.");
+                }
+            }
+
+            AgendaService.ResultadoLote res = agendaService.cadastrarHorariosEmLote(idMedicoAlvo, datas, horarios);
+            if (res.criados() > 0) {
+                StringBuilder msg = new StringBuilder();
+                msg.append(res.criados()).append(" horário(s) disponível(is) cadastrado(s) com sucesso!");
+                if (res.ignoradosDuplicados() > 0 || res.ignoradosInvalidos() > 0) {
+                    msg.append(" (Ignorados: ");
+                    if (res.ignoradosDuplicados() > 0) {
+                        msg.append(res.ignoradosDuplicados()).append(" duplicado(s)");
+                    }
+                    if (res.ignoradosInvalidos() > 0) {
+                        if (res.ignoradosDuplicados() > 0) {
+                            msg.append(", ");
+                        }
+                        msg.append(res.ignoradosInvalidos()).append(" inválido(s)/passado/domingo");
+                    }
+                    msg.append(")");
+                }
+                attributes.addFlashAttribute("mensagem", msg.toString());
+            } else {
+                attributes.addFlashAttribute("erro",
+                        "Nenhum horário novo foi cadastrado (todos eram duplicados, no passado ou em domingo).");
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            attributes.addFlashAttribute("erro", e.getMessage());
+        }
         return new ModelAndView("redirect:/agenda/list");
     }
 
@@ -387,6 +466,10 @@ public class AgendaController {
 
     private boolean isSecretario(Authentication authentication) {
         return hasRole(authentication, "ROLE_SECRETARIO");
+    }
+
+    private boolean isPaciente(Authentication authentication) {
+        return hasRole(authentication, "ROLE_PACIENTE");
     }
 
     private boolean hasRole(Authentication authentication, String role) {

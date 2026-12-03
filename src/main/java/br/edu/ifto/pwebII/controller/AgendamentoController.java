@@ -100,11 +100,11 @@ public class AgendamentoController {
         Agenda agenda = agendaRepository.agenda(idAgenda);
         if (agenda == null) {
             attributes.addFlashAttribute("erro", "Horário não encontrado na agenda.");
-            return new ModelAndView("redirect:/agenda/disponiveis");
+            return new ModelAndView("redirect:/agenda/list");
         }
         if (!agenda.isDisponivel()) {
             attributes.addFlashAttribute("erro", "Este horário já foi agendado e não está mais disponível.");
-            return new ModelAndView("redirect:/agenda/disponiveis");
+            return new ModelAndView("redirect:/agenda/list");
         }
 
         model.addAttribute("agenda", agenda);
@@ -114,7 +114,7 @@ public class AgendamentoController {
             Paciente pacienteLogado = pacienteRepository.porUsuario(authentication.getName());
             if (pacienteLogado == null) {
                 attributes.addFlashAttribute("erro", "Sua conta não está vinculada a um cadastro de paciente.");
-                return new ModelAndView("redirect:/agenda/disponiveis");
+                return new ModelAndView("redirect:/agenda/list");
             }
             model.addAttribute("pacienteLogado", pacienteLogado);
         }
@@ -134,7 +134,7 @@ public class AgendamentoController {
             Paciente pacienteLogado = pacienteRepository.porUsuario(authentication.getName());
             if (pacienteLogado == null) {
                 attributes.addFlashAttribute("erro", "Sua conta não está vinculada a um cadastro de paciente.");
-                return new ModelAndView("redirect:/agenda/disponiveis");
+                return new ModelAndView("redirect:/agenda/list");
             }
             idPacienteDestino = pacienteLogado.getId();
         }
@@ -151,7 +151,7 @@ public class AgendamentoController {
             return new ModelAndView(isClinica(authentication) ? "redirect:/agenda/list" : "redirect:/minhas-consultas");
         } catch (IllegalArgumentException | IllegalStateException e) {
             attributes.addFlashAttribute("erro", e.getMessage());
-            return new ModelAndView("redirect:/agenda/disponiveis");
+            return new ModelAndView("redirect:/agenda/list");
         }
     }
 

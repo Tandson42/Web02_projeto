@@ -102,8 +102,19 @@
                     </div>
                 </div>
 
-                <!-- Paciente: apenas sua agenda pessoal e histórico de consultas realizadas -->
-                <div class="col-md-8 col-lg-6" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
+                <!-- Paciente: Calendário de agendamento + Minha Agenda pessoal -->
+                <div class="col-md-6" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
+                    <div class="card h-100 p-2">
+                        <div class="card-body d-flex flex-column">
+                            <div class="icon-box" style="background: #e0f2fe; color: #0284c7;"><i class="bi bi-calendar3"></i></div>
+                            <h5 class="card-title">Calendário de Consultas</h5>
+                            <p class="card-text mb-4">Veja horários disponíveis no calendário e agende sua consulta diretamente</p>
+                            <a th:href="@{/agenda/list}" class="btn btn-info mt-auto">Acessar <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
                     <div class="card h-100 p-2">
                         <div class="card-body d-flex flex-column">
                             <div class="icon-box" style="background: #dcfce7; color: #15803d;"><i class="bi bi-calendar-heart"></i></div>

@@ -26,7 +26,8 @@ public class SecurityConfiguration {
                 // área do médico: somente as próprias consultas e pacientes
                 .requestMatchers("/minhas-consultas-medico", "/meus-pacientes").hasRole("MEDICO")
                 // agenda de disponibilidade e calendário
-                .requestMatchers("/agenda/disponiveis").hasAnyRole("PACIENTE", "SECRETARIO", "ADMIN")
+                .requestMatchers("/agenda/disponiveis", "/agenda/list", "/agenda/eventos")
+                    .hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                 .requestMatchers("/agenda/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
                 // agendamentos e confirmação de presença (confirmação restrita à clínica)
                 .requestMatchers("/agendamento/confirmar/**").hasAnyRole("SECRETARIO", "ADMIN")
@@ -39,8 +40,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/medico/preco/**", "/medico/precos/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
                 .requestMatchers("/medico/list", "/medico/consultas/**").hasAnyRole("SECRETARIO", "ADMIN")
                 .requestMatchers("/medico/**").hasRole("ADMIN")
-                // observações clínicas da consulta: médico da consulta edita; secretário associado e admin apenas visualizam
-                .requestMatchers(HttpMethod.GET, "/consulta/observacao/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+                // observações clínicas da consulta: médico da consulta edita; paciente da consulta, secretário associado e admin apenas visualizam
+                .requestMatchers(HttpMethod.GET, "/consulta/observacao/**").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/consulta/observacao/**").hasRole("MEDICO")
                 // recepção (SECRETARIO) e ADMIN: pacientes e consultas
                 .requestMatchers("/paciente/**").hasAnyRole("SECRETARIO", "ADMIN")

@@ -22,7 +22,6 @@
                 <table class="table align-middle">
                     <thead>
                     <tr>
-                        <th style="width: 70px;">Id</th>
                         <th>Nome</th>
                         <th>CPF</th>
                         <th>Email</th>
@@ -32,10 +31,9 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(pacientes)}">
-                        <td colspan="6" class="text-center py-4 text-muted">Nenhum paciente vinculado aos seus atendimentos até o momento.</td>
+                        <td colspan="5" class="text-center py-4 text-muted">Nenhum paciente vinculado aos seus atendimentos até o momento.</td>
                     </tr>
                     <tr th:each="p : ${pacientes}">
-                        <td class="text-muted fw-bold" th:text="${p.id}"></td>
                         <td class="fw-semibold text-dark" th:text="${p.nome}"></td>
                         <td th:text="${p.cpf}"></td>
                         <td><a class="text-decoration-none text-muted" th:href="|mailto:${p.email}|" th:text="${p.email}"></a></td>

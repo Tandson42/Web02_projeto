@@ -2,6 +2,7 @@ package br.edu.ifto.pwebII.controller;
 
 import br.edu.ifto.pwebII.model.entity.Consulta;
 import br.edu.ifto.pwebII.model.entity.Medico;
+import br.edu.ifto.pwebII.model.entity.Paciente;
 import br.edu.ifto.pwebII.model.entity.Usuario;
 import br.edu.ifto.pwebII.model.jdbc.repository.ConsultaRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoRepository;
@@ -90,6 +91,13 @@ public class ConsultaController {
                              BindingResult result,
                              RedirectAttributes attributes,
                              ModelMap model) {
+        if (consulta.getData() != null && consulta.getData().isBefore(java.time.LocalDateTime.now())) {
+            result.rejectValue("data", "consulta.passado",
+                    "Não é possível registrar uma nova consulta em data ou hora no passado.");
+        } else if (consulta.getData() != null && consulta.getData().getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+            result.rejectValue("data", "consulta.domingo",
+                    "Não é possível registrar uma nova consulta aos domingos.");
+        }
         if (result.hasErrors()) {
             populaSelects(model);
             return new ModelAndView("consulta/form", model);
@@ -162,7 +170,8 @@ public class ConsultaController {
         boolean podeEditar = ehMedicoDaConsulta(consulta, authentication);
         boolean podeVisualizar = podeEditar
                 || hasRole(authentication, "ROLE_ADMIN")
-                || ehSecretarioDoMedico(consulta, authentication);
+                || ehSecretarioDoMedico(consulta, authentication)
+                || ehPacienteDaConsulta(consulta, authentication);
 
         if (!podeVisualizar) {
             attributes.addFlashAttribute("erro",
@@ -220,6 +229,14 @@ public class ConsultaController {
         Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
         return usuarioLogado != null
                 && medicoSecretarioRepository.existeVinculo(consulta.getMedico().getId(), usuarioLogado.getId());
+    }
+
+    private boolean ehPacienteDaConsulta(Consulta consulta, Authentication authentication) {
+        if (authentication == null || !hasRole(authentication, "ROLE_PACIENTE") || consulta.getPaciente() == null) {
+            return false;
+        }
+        Paciente pacienteLogado = pacienteRepository.porUsuario(authentication.getName());
+        return pacienteLogado != null && pacienteLogado.getId().equals(consulta.getPaciente().getId());
     }
 
     private boolean hasRole(Authentication authentication, String role) {
