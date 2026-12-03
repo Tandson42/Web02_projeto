@@ -31,7 +31,6 @@
                 <table class="table align-middle">
                     <thead>
                     <tr>
-                        <th style="width: 70px;">Id</th>
                         <th>Usuário</th>
                         <th>Papéis</th>
                         <th class="text-end" style="min-width: 180px;">Ações</th>
@@ -39,7 +38,6 @@
                     </thead>
                     <tbody>
                     <tr th:each="u : ${usuarios}">
-                        <td class="text-muted fw-bold" th:text="${u.id}"></td>
                         <td class="fw-semibold text-dark">
                             <i class="bi bi-person-circle text-secondary me-1"></i>
                             <span th:text="${u.usuario}"></span>

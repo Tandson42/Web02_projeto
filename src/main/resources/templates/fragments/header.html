@@ -16,33 +16,36 @@
                     </li>
                     <!-- Secretário e Admin (simplificado: Agenda unifica horários, agendamentos e histórico) -->
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/agenda/list}">Agenda</a>
+                        <a class="nav-link" th:href="@{/agenda/list}"><i class="bi bi-calendar3"></i> Agenda</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/paciente/list}">Pacientes</a>
+                        <a class="nav-link" th:href="@{/paciente/list}"><i class="bi bi-people"></i> Pacientes</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/medico/list}">Médicos</a>
+                        <a class="nav-link" th:href="@{/medico/list}"><i class="bi bi-hospital"></i> Médicos</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/medico/precos/historico}">Valores</a>
+                        <a class="nav-link" th:href="@{/medico/precos/historico}"><i class="bi bi-cash-coin"></i> Valores</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                        <a class="nav-link" th:href="@{/usuario/list}">Usuários</a>
+                        <a class="nav-link" th:href="@{/usuario/list}"><i class="bi bi-shield-lock"></i> Usuários</a>
                     </li>
                     <!-- Médico: Agenda de Consultas, Meus Secretários e Histórico de Valores -->
                     <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/agenda/list}">Agenda de Consultas</a>
+                        <a class="nav-link" th:href="@{/agenda/list}"><i class="bi bi-calendar3"></i> Agenda</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/medico/secretarios}">Meus Secretários</a>
+                        <a class="nav-link" th:href="@{/medico/secretarios}"><i class="bi bi-people-fill"></i> Secretários</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasRole('MEDICO') and !hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/medico/precos/historico}">Meus Valores</a>
+                        <a class="nav-link" th:href="@{/medico/precos/historico}"><i class="bi bi-cash-coin"></i> Valores</a>
                     </li>
-                    <!-- Paciente: apenas Minha Agenda (suas consultas agendadas + histórico realizadas) -->
+                    <!-- Paciente: Calendário para agendar e Minha Agenda (histórico) -->
                     <li class="nav-item" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a class="nav-link" th:href="@{/minhas-consultas}">Minha Agenda</a>
+                        <a class="nav-link" th:href="@{/agenda/list}"><i class="bi bi-calendar3"></i> Calendário</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('PACIENTE') and !hasAnyRole('SECRETARIO', 'ADMIN')">
+                        <a class="nav-link" th:href="@{/minhas-consultas}"><i class="bi bi-calendar-heart"></i> Minha Agenda</a>
                     </li>
                 </ul>
 

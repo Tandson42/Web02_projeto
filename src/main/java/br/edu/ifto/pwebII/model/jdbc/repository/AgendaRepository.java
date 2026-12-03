@@ -4,11 +4,14 @@ import br.edu.ifto.pwebII.model.entity.Agenda;
 import br.edu.ifto.pwebII.model.entity.StatusAgenda;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Responsável pelo acesso aos dados da entidade Agenda.
@@ -64,6 +67,31 @@ public class AgendaRepository {
                         Agenda.class)
                 .setParameter("status", StatusAgenda.DISPONIVEL)
                 .getResultList();
+    }
+
+    public List<Agenda> filtrar(Long idMedico, StatusAgenda status, LocalDate dataInicio, LocalDate dataFim) {
+        StringBuilder jpql = new StringBuilder("select a from Agenda a join fetch a.medico where 1=1");
+        Map<String, Object> params = new HashMap<>();
+        if (idMedico != null) {
+            jpql.append(" and a.medico.id = :idMedico");
+            params.put("idMedico", idMedico);
+        }
+        if (status != null) {
+            jpql.append(" and a.status = :status");
+            params.put("status", status);
+        }
+        if (dataInicio != null) {
+            jpql.append(" and a.data >= :dataInicio");
+            params.put("dataInicio", dataInicio);
+        }
+        if (dataFim != null) {
+            jpql.append(" and a.data <= :dataFim");
+            params.put("dataFim", dataFim);
+        }
+        jpql.append(" order by a.data asc, a.horario asc");
+        TypedQuery<Agenda> query = em.createQuery(jpql.toString(), Agenda.class);
+        params.forEach(query::setParameter);
+        return query.getResultList();
     }
 
     public boolean existeHorarioDuplicado(Long idMedico, LocalDate data, LocalTime horario) {

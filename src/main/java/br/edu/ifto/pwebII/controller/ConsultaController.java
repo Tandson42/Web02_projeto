@@ -2,6 +2,7 @@ package br.edu.ifto.pwebII.controller;
 
 import br.edu.ifto.pwebII.model.entity.Consulta;
 import br.edu.ifto.pwebII.model.entity.Medico;
+import br.edu.ifto.pwebII.model.entity.Paciente;
 import br.edu.ifto.pwebII.model.entity.Usuario;
 import br.edu.ifto.pwebII.model.jdbc.repository.ConsultaRepository;
 import br.edu.ifto.pwebII.model.jdbc.repository.MedicoRepository;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDate;
 
 /**
  * Controller MVC para a entidade Consulta.
@@ -65,10 +68,19 @@ public class ConsultaController {
         return new ModelAndView("consulta/form", model);
     }
 
-    //listagem das consultas
+    //listagem das consultas (com filtros por texto, médico e período)
     @GetMapping("/list")
-    public ModelAndView list(ModelMap model) {
-        model.addAttribute("consultas", repository.consultas());
+    public ModelAndView list(@RequestParam(value = "q", required = false) String q,
+                             @RequestParam(value = "medicoId", required = false) Long medicoId,
+                             @RequestParam(value = "dataInicio", required = false) LocalDate dataInicio,
+                             @RequestParam(value = "dataFim", required = false) LocalDate dataFim,
+                             ModelMap model) {
+        model.addAttribute("consultas", repository.filtrar(medicoId, q, dataInicio, dataFim));
+        model.addAttribute("medicos", medicoRepository.medicos());
+        model.addAttribute("q", q);
+        model.addAttribute("medicoId", medicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
         return new ModelAndView("/consulta/list", model);
     }
 
@@ -79,6 +91,13 @@ public class ConsultaController {
                              BindingResult result,
                              RedirectAttributes attributes,
                              ModelMap model) {
+        if (consulta.getData() != null && consulta.getData().isBefore(java.time.LocalDateTime.now())) {
+            result.rejectValue("data", "consulta.passado",
+                    "Não é possível registrar uma nova consulta em data ou hora no passado.");
+        } else if (consulta.getData() != null && consulta.getData().getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+            result.rejectValue("data", "consulta.domingo",
+                    "Não é possível registrar uma nova consulta aos domingos.");
+        }
         if (result.hasErrors()) {
             populaSelects(model);
             return new ModelAndView("consulta/form", model);
@@ -151,7 +170,8 @@ public class ConsultaController {
         boolean podeEditar = ehMedicoDaConsulta(consulta, authentication);
         boolean podeVisualizar = podeEditar
                 || hasRole(authentication, "ROLE_ADMIN")
-                || ehSecretarioDoMedico(consulta, authentication);
+                || ehSecretarioDoMedico(consulta, authentication)
+                || ehPacienteDaConsulta(consulta, authentication);
 
         if (!podeVisualizar) {
             attributes.addFlashAttribute("erro",
@@ -209,6 +229,14 @@ public class ConsultaController {
         Usuario usuarioLogado = usuarioRepository.porUsuario(authentication.getName());
         return usuarioLogado != null
                 && medicoSecretarioRepository.existeVinculo(consulta.getMedico().getId(), usuarioLogado.getId());
+    }
+
+    private boolean ehPacienteDaConsulta(Consulta consulta, Authentication authentication) {
+        if (authentication == null || !hasRole(authentication, "ROLE_PACIENTE") || consulta.getPaciente() == null) {
+            return false;
+        }
+        Paciente pacienteLogado = pacienteRepository.porUsuario(authentication.getName());
+        return pacienteLogado != null && pacienteLogado.getId().equals(consulta.getPaciente().getId());
     }
 
     private boolean hasRole(Authentication authentication, String role) {

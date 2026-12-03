@@ -6,7 +6,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BindingResult;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Centraliza as regras de negócio e transações de Agenda, Agendamento
@@ -61,6 +67,12 @@ public class AgendaService {
             return;
         }
 
+        if (agenda.isDomingo()) {
+            result.rejectValue("data", "agenda.domingo",
+                    "Não é possível cadastrar horários disponíveis aos domingos.");
+            return;
+        }
+
         if (agendaRepository.existeHorarioDuplicado(medico.getId(), agenda.getData(), agenda.getHorario())) {
             result.rejectValue("horario", "agenda.duplicada",
                     "Este médico já possui um horário cadastrado para esta data e horário.");
@@ -70,6 +82,58 @@ public class AgendaService {
         agenda.setMedico(medico);
         agenda.setStatus(StatusAgenda.DISPONIVEL);
         agendaRepository.save(agenda);
+    }
+
+    public record ResultadoLote(int criados, int ignoradosDuplicados, int ignoradosInvalidos) {}
+
+    /**
+     * Cadastra múltiplos horários disponíveis em lote para o médico informado,
+     * ignorando domingos, datas/horas no passado e horários duplicados.
+     */
+    @Transactional
+    public ResultadoLote cadastrarHorariosEmLote(Long idMedico, List<LocalDate> datas, List<LocalTime> horarios) {
+        if (idMedico == null) {
+            throw new IllegalArgumentException("Selecione um médico.");
+        }
+        Medico medico = medicoRepository.medico(idMedico);
+        if (medico == null) {
+            throw new IllegalArgumentException("Médico não encontrado.");
+        }
+        if (datas == null || datas.isEmpty() || horarios == null || horarios.isEmpty()) {
+            throw new IllegalArgumentException("Selecione ao menos uma data e um horário.");
+        }
+
+        Set<LocalDate> datasUnicas = new LinkedHashSet<>(datas);
+        Set<LocalTime> horariosUnicos = new LinkedHashSet<>(horarios);
+        LocalDateTime agora = LocalDateTime.now();
+
+        int criados = 0;
+        int duplicados = 0;
+        int invalidos = 0;
+
+        for (LocalDate data : datasUnicas) {
+            for (LocalTime horario : horariosUnicos) {
+                if (data == null || horario == null
+                        || data.getDayOfWeek() == DayOfWeek.SUNDAY
+                        || LocalDateTime.of(data, horario).isBefore(agora)) {
+                    invalidos++;
+                    continue;
+                }
+                if (agendaRepository.existeHorarioDuplicado(medico.getId(), data, horario)) {
+                    duplicados++;
+                    continue;
+                }
+                Agenda agenda = new Agenda();
+                agenda.setMedico(medico);
+                agenda.setData(data);
+                agenda.setHorario(horario);
+                agenda.setStatus(StatusAgenda.DISPONIVEL);
+                agendaRepository.save(agenda);
+                criados++;
+            }
+        }
+
+        return new ResultadoLote(criados, duplicados, invalidos);
     }
 
     /**
@@ -108,6 +172,9 @@ public class AgendaService {
         }
         if (agenda.getDataHora() != null && agenda.getDataHora().isBefore(LocalDateTime.now())) {
             throw new IllegalStateException("Não é possível agendar um horário que já passou.");
+        }
+        if (agenda.isDomingo()) {
+            throw new IllegalStateException("Não é possível agendar consultas aos domingos.");
         }
 
         Paciente paciente = pacienteRepository.paciente(idPaciente);

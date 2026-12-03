@@ -20,7 +20,6 @@
                 <table class="table align-middle">
                     <thead>
                     <tr>
-                        <th style="width: 70px;">Id</th>
                         <th>Data</th>
                         <th>Valor</th>
                         <th>Observação</th>
@@ -29,10 +28,9 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(consultas)}">
-                        <td colspan="5" class="text-center py-4 text-muted">Nenhuma consulta realizada até o momento.</td>
+                        <td colspan="4" class="text-center py-4 text-muted">Nenhuma consulta realizada até o momento.</td>
                     </tr>
                     <tr th:each="c : ${consultas}">
-                        <td class="text-muted fw-bold" th:text="${c.id}"></td>
                         <td class="fw-semibold text-dark">
                             <i class="bi bi-calendar2-event me-1 text-info"></i>
                             <span th:text="${#temporals.format(c.data, 'dd/MM/yyyy HH:mm')}"></span>

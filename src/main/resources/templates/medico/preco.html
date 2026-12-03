@@ -51,7 +51,8 @@
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold" for="dataInicioVigencia">Data de Início da Vigência</label>
                                     <input type="date" class="form-control" id="dataInicioVigencia" name="dataInicioVigencia"
-                                           required th:value="${hoje}"/>
+                                           required th:value="${hoje}"
+                                           th:attr="min=${#temporals.format(hoje, 'yyyy-MM-dd')}"/>
                                     <div class="form-text text-muted small">
                                         A vigência anterior será encerrada automaticamente sem apagar o histórico.
                                     </div>

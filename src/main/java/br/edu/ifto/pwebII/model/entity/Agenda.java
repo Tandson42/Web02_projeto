@@ -63,6 +63,19 @@ public class Agenda implements Serializable {
         return status == StatusAgenda.DISPONIVEL;
     }
 
+    public boolean isPassado() {
+        LocalDateTime dataHora = getDataHora();
+        return dataHora != null && dataHora.isBefore(LocalDateTime.now());
+    }
+
+    public boolean isDomingo() {
+        return data != null && data.getDayOfWeek() == java.time.DayOfWeek.SUNDAY;
+    }
+
+    public boolean isIndisponivelParaAgendamento() {
+        return isPassado() || isDomingo();
+    }
+
     public Long getId() {
         return id;
     }

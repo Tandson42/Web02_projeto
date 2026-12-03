@@ -32,6 +32,22 @@ public class MedicoRepository {
         return query.getResultList();
     }
 
+    public List<Medico> buscar(String termo) {
+        if (termo == null || termo.isBlank()) {
+            return medicos();
+        }
+        String pattern = "%" + termo.trim().toLowerCase() + "%";
+        return em.createQuery(
+                        "select m from Medico m " +
+                                "where lower(m.nome) like :q " +
+                                "or lower(m.crm) like :q " +
+                                "or lower(m.email) like :q " +
+                                "order by m.nome asc",
+                        Medico.class)
+                .setParameter("q", pattern)
+                .getResultList();
+    }
+
     public void remove(Long id) {
         Medico m = em.find(Medico.class, id);
         em.remove(m);

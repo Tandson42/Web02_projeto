@@ -32,6 +32,22 @@ public class PacienteRepository {
         return query.getResultList();
     }
 
+    public List<Paciente> buscar(String termo) {
+        if (termo == null || termo.isBlank()) {
+            return pacientes();
+        }
+        String pattern = "%" + termo.trim().toLowerCase() + "%";
+        return em.createQuery(
+                        "select p from Paciente p " +
+                                "where lower(p.nome) like :q " +
+                                "or lower(p.cpf) like :q " +
+                                "or lower(p.email) like :q " +
+                                "order by p.nome asc",
+                        Paciente.class)
+                .setParameter("q", pattern)
+                .getResultList();
+    }
+
     public void remove(Long id) {
         Paciente p = em.find(Paciente.class, id);
         em.remove(p);
