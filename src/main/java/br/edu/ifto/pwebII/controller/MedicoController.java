@@ -302,7 +302,6 @@ public class MedicoController {
         return new ModelAndView("medico/preco", model);
     }
 
-    @Transactional
     @PostMapping("/preco/{id}")
     public ModelAndView atualizarPreco(@PathVariable("id") Long id,
                                        @RequestParam("valorConsulta") Double valorConsulta,
@@ -321,6 +320,10 @@ public class MedicoController {
         }
         if (valorConsulta == null || valorConsulta < 0) {
             attributes.addFlashAttribute("erro", "Informe um valor válido (maior ou igual a zero).");
+            return new ModelAndView("redirect:/medico/preco/" + id);
+        }
+        if (dataInicioVigencia != null && dataInicioVigencia.isBefore(LocalDate.now())) {
+            attributes.addFlashAttribute("erro", "A data de início da vigência não pode ser anterior à data atual.");
             return new ModelAndView("redirect:/medico/preco/" + id);
         }
 

@@ -220,8 +220,8 @@ public class AgendaController {
                     + (mostrarNomeMedico ? a.getMedico().getNome() : "Horário"));
             ev.put("start", inicio.format(ISO_LOCAL));
             ev.put("end", fim.format(ISO_LOCAL));
-            ev.put("backgroundColor", indisponivel ? "#94a3b8" : "#10b981");
-            ev.put("borderColor", indisponivel ? "#64748b" : "#059669");
+            ev.put("backgroundColor", indisponivel ? "#94a3b8" : "#0284c7");
+            ev.put("borderColor", indisponivel ? "#64748b" : "#0369a1");
             ev.put("textColor", "#ffffff");
             ev.put("extendedProps", props);
             eventos.add(ev);
@@ -293,8 +293,8 @@ public class AgendaController {
                     + (mostrarNomeMedico && c.getMedico() != null ? " · " + c.getMedico().getNome() : " (Realizada)"));
             ev.put("start", inicio.format(ISO_LOCAL));
             ev.put("end", fim.format(ISO_LOCAL));
-            ev.put("backgroundColor", "#0284c7");
-            ev.put("borderColor", "#0369a1");
+            ev.put("backgroundColor", "#10b981");
+            ev.put("borderColor", "#059669");
             ev.put("textColor", "#ffffff");
             ev.put("extendedProps", props);
             eventos.add(ev);

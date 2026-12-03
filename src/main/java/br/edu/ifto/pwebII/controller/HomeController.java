@@ -119,8 +119,8 @@ public class HomeController {
             ev.put("title", "Consulta · " + (c.getMedico() != null ? c.getMedico().getNome() : ""));
             ev.put("start", inicio.format(ISO_LOCAL));
             ev.put("end", fim.format(ISO_LOCAL));
-            ev.put("backgroundColor", "#0284c7");
-            ev.put("borderColor", "#0369a1");
+            ev.put("backgroundColor", "#10b981");
+            ev.put("borderColor", "#059669");
             ev.put("textColor", "#ffffff");
             ev.put("extendedProps", props);
             eventos.add(ev);
